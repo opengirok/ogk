@@ -21,6 +21,8 @@ const PORTAL: &str = "https://www.open.go.kr";
 const LOGIN: &str = "/com/login/memberLogin.do";
 const LOGIN_POST: &str = "/com/login/memberLogin.ajax";
 const MAIN: &str = "/com/main/mainView.do";
+const PASSWORD_NOTICE: &str = "/mberSvc/mber/passwdSearchResetup.do";
+const CLAIMS_PAGE: &str = "/rqestMlrd/rqestDtls/reqstDocList.do";
 const LIST: &str = "/rqestMlrd/rqestDtls/reqstDocSrchList.ajax";
 const DETAIL: &str = "/rqestMlrd/rqestDtls/reqstDocDetail.do";
 const NOTICE: &str = "/rqestMlrd/rqestDtls/reqstDocDecsnNotie.do";
@@ -158,7 +160,9 @@ impl Portal {
         }
         let error = match status.as_u16() {
             200..=299 => return Ok((response, gate)),
-            301..=399 if path == MAIN || (authenticated && path == "/") => {
+            301..=399
+                if authenticated && matches!(path, MAIN | "/" | PASSWORD_NOTICE | CLAIMS_PAGE) =>
+            {
                 return Ok((response, gate));
             }
             301..=399
@@ -264,16 +268,7 @@ impl Challenge {
                 .await?;
             check_login(&json(response, FORMAT).await?, &login, &self.csrf)?
         };
-        let session = self.confirm_session(&csrf).await;
-        let scui = match session {
-            Err(error)
-                if password_reminder
-                    && matches!(error.code.as_ref(), "AUTH_EXPIRED" | "PORTAL_FORBIDDEN") =>
-            {
-                return Err(Error::new("PORTAL_PASSWORD_CHANGE_REQUIRED"));
-            }
-            result => result?,
-        };
+        let scui = self.confirm_session(&csrf, password_reminder).await?;
         Ok(Session {
             portal: self.portal,
             client: self.client,
@@ -282,7 +277,7 @@ impl Challenge {
         })
     }
 
-    async fn confirm_session(&self, csrf: &str) -> Result<String> {
+    async fn confirm_session(&self, csrf: &str, password_reminder: bool) -> Result<String> {
         let (response, permit) = self
             .portal
             .request(
@@ -297,24 +292,37 @@ impl Challenge {
             let bytes = body(response, 4 * 1024 * 1024, FORMAT).await?;
             return Ok(session_token(&bytes)?.to_owned());
         }
-        let path = main_redirect(&response)?;
+        let path = main_redirect(&response, password_reminder)?;
         drop(response);
         drop(permit);
+        let bytes = self.session_page(path).await?;
+        if path == PASSWORD_NOTICE {
+            // The reminder page can be displayed to a signed-in member. Use the
+            // portal's history menu to confirm access with the same cookie jar.
+            if !checked_html(&bytes)?.contains(CLAIMS_PAGE) {
+                return Err(Error::new("PORTAL_ACTION_REQUIRED"));
+            }
+            let claims = self.session_page(CLAIMS_PAGE).await?;
+            return Ok(session_token(&claims)?.to_owned());
+        }
+        Ok(session_token(&bytes)?.to_owned())
+    }
+
+    async fn session_page(&self, path: &'static str) -> Result<Vec<u8>> {
         let (response, _permit) = self
             .portal
             .request(&self.client, Method::GET, path, &[], true)
             .await?;
         if response.status().is_redirection() {
-            return Err(main_redirect(&response)
+            return Err(main_redirect(&response, false)
                 .err()
                 .unwrap_or_else(|| Error::new("PORTAL_SESSION_REDIRECT")));
         }
-        let bytes = body(response, 4 * 1024 * 1024, FORMAT).await?;
-        Ok(session_token(&bytes)?.to_owned())
+        body(response, 4 * 1024 * 1024, FORMAT).await
     }
 }
 
-fn main_redirect(response: &Response) -> Result<&'static str> {
+fn main_redirect(response: &Response, password_reminder: bool) -> Result<&'static str> {
     let unknown = || Error::new("PORTAL_SESSION_REDIRECT");
     let location = response
         .headers()
@@ -328,18 +336,15 @@ fn main_redirect(response: &Response) -> Result<&'static str> {
     {
         return Err(unknown());
     }
+    let can_follow = url.query().is_none() && matches!(response.status().as_u16(), 301..=303);
     match url.path() {
         LOGIN => Err(Error::new("AUTH_EXPIRED")),
-        "/mberSvc/mber/passwdSearchResetup.do" => {
-            Err(Error::new("PORTAL_PASSWORD_CHANGE_REQUIRED"))
-        }
+        PASSWORD_NOTICE if password_reminder && can_follow => Ok(PASSWORD_NOTICE),
+        PASSWORD_NOTICE => Err(Error::new("PORTAL_PASSWORD_CHANGE_REQUIRED")),
         "/mypage/myPage/useAgreeUpdate.do" => Err(Error::new("PORTAL_CONSENT_REQUIRED")),
         "/mypage/myPage/myPageMberInfoUpdt.do" => Err(Error::new("PORTAL_ACTION_REQUIRED")),
-        path @ ("/" | MAIN)
-            if url.query().is_none() && matches!(response.status().as_u16(), 301..=303) =>
-        {
-            Ok(if path == MAIN { MAIN } else { "/" })
-        }
+        MAIN if can_follow => Ok(MAIN),
+        "/" if can_follow => Ok("/"),
         _ => Err(unknown()),
     }
 }
@@ -367,7 +372,7 @@ fn check_login(value: &Value, login: &str, csrf: &str) -> Result<(String, bool)>
             validate_member_actions(response, member)?;
         }
         // The portal's ID/password flow checks profile metadata only on code 00.
-        // The reminder response needs verification through the normal main page.
+        // A reminder still needs a verified portal session.
         Some(_) if reminder => {
             if member
                 .and_then(|member| text(member, "mberId"))
@@ -968,12 +973,29 @@ mod tests {
         for (code, message, token, redirect, expected, opens_main) in [
             ("99", reminder, "fixture-session", None, None, true),
             ("88", reminder, "fixture-session", None, None, true),
+            ("88", reminder, "", None, Some("AUTH_EXPIRED"), true),
+            (
+                "00",
+                "로그인 완료",
+                "",
+                Some(PASSWORD_NOTICE),
+                Some("PORTAL_PASSWORD_CHANGE_REQUIRED"),
+                true,
+            ),
             (
                 "88",
                 reminder,
                 "",
-                None,
+                Some("/mberSvc/mber/passwdSearchResetup.do?next=other"),
                 Some("PORTAL_PASSWORD_CHANGE_REQUIRED"),
+                true,
+            ),
+            (
+                "88",
+                reminder,
+                "",
+                Some("https://example.invalid/mberSvc/mber/passwdSearchResetup.do"),
+                Some("PORTAL_SESSION_REDIRECT"),
                 true,
             ),
             (
@@ -1020,7 +1042,8 @@ mod tests {
                     200,
                     json!({"modelAndView":{"model":{"result":{
                         "error_code":code,"error_msg":message,"today":"20261215",
-                        "rtnVO":{"mberId":"fixture","useAgreePot":"20220101",
+                        "rtnVO":{"mberId":"fixture","zipCode":"12345",
+                            "useAgreePot": if code == "00" { "20261201" } else { "20220101" },
                             "redirectUrl":"/mberSvc/mber/passwdSearchResetup.do"}
                     }}}}),
                 ),
@@ -1054,6 +1077,99 @@ mod tests {
                 main_requests.load(Ordering::SeqCst),
                 usize::from(opens_main)
             );
+        }
+    }
+
+    #[tokio::test]
+    async fn password_notice_redirect_checks_history_before_connecting() {
+        for (history_redirect, expected) in [
+            (None, None),
+            (Some(LOGIN), Some("AUTH_EXPIRED")),
+            (
+                Some(PASSWORD_NOTICE),
+                Some("PORTAL_PASSWORD_CHANGE_REQUIRED"),
+            ),
+            (
+                Some("/mypage/myPage/useAgreeUpdate.do"),
+                Some("PORTAL_CONSENT_REQUIRED"),
+            ),
+            (
+                Some("https://example.invalid/"),
+                Some("PORTAL_SESSION_REDIRECT"),
+            ),
+        ] {
+            let redirect = |to| {
+                let mut response = Response::new(302, "text/html", "");
+                response.headers.push(("Location", to));
+                response
+            };
+            let server = serve(move |request| {
+                if matches!(request.target.as_str(), PASSWORD_NOTICE | CLAIMS_PAGE) {
+                    assert_eq!(request.method, "GET");
+                    assert!(request.body.is_empty());
+                }
+                match request.target.as_str() {
+                    LOGIN => {
+                        Response::new(200, "text/html", r#"var result = {"csrfToken":"csrf"};"#)
+                    }
+                    "/captcha.do" => Response::new(200, "image/png", "image"),
+                    LOGIN_POST => Response::json(
+                        200,
+                        json!({
+                            "error_code":"88",
+                            "error_msg":"비밀번호를 마지막으로 변경한 지 180일이 지났습니다.",
+                            "rtnVO":{"mberId":"fixture"}
+                        }),
+                    ),
+                    MAIN => {
+                        let mut response = redirect(PASSWORD_NOTICE);
+                        response
+                            .headers
+                            .push(("Set-Cookie", "JSESSIONID=member; Path=/; HttpOnly"));
+                        response
+                    }
+                    PASSWORD_NOTICE => {
+                        assert_eq!(request.headers["cookie"], "JSESSIONID=member");
+                        let html = format!(
+                            "const scui = 'notice'; <a href='{CLAIMS_PAGE}'>정보공개청구내역</a>"
+                        );
+                        let mut response = Response::new(200, "text/html", html);
+                        response
+                            .headers
+                            .push(("Set-Cookie", "JSESSIONID=continued; Path=/; HttpOnly"));
+                        response
+                    }
+                    CLAIMS_PAGE => {
+                        assert_eq!(request.headers["cookie"], "JSESSIONID=continued");
+                        match history_redirect {
+                            Some(path) => redirect(path),
+                            None => Response::new(200, "text/html", "const scui = 'history';"),
+                        }
+                    }
+                    LIST => {
+                        assert_eq!(request.headers["cookie"], "JSESSIONID=continued");
+                        assert!(std::str::from_utf8(&request.body)
+                            .unwrap()
+                            .contains("scui=history"));
+                        Response::json(200, json!({"list":[],"vo":{"totalPage":0}}))
+                    }
+                    _ => panic!("unexpected endpoint"),
+                }
+            })
+            .await;
+            let portal = Portal::with_origin(&server.url, Duration::ZERO);
+            let (challenge, _) = portal.challenge().await.unwrap();
+            let result = challenge
+                .login("fixture".into(), "password", "A1b2C3")
+                .await;
+            assert_eq!(result.as_ref().err().map(|e| e.code.as_ref()), expected);
+            if let Ok(session) = result {
+                assert!(session
+                    .list("example", "2026-12-15", "2026-12-15")
+                    .await
+                    .unwrap()
+                    .is_empty());
+            }
         }
     }
 
