@@ -1,0 +1,24 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "OGK local preview commands for its main WebView",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-app-bootstrap",
+    "allow-jobs-subscribe",
+    "allow-bills-query-start",
+    "allow-bills-list",
+    "allow-bills-group",
+    "allow-bills-detail",
+    "allow-bills-selection-update",
+    "allow-download-plan-start",
+    "allow-download-plan-get",
+    "allow-download-start",
+    "allow-jobs-list",
+    "allow-jobs-get",
+    "allow-jobs-cancel",
+    "allow-jobs-retry"
+  ]
+}

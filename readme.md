@@ -1,6 +1,7 @@
 # ogk - cli tool for [open.go.kr](https://open.go.kr)
 [정보공개포털](https://open.go.kr) 계정이 있고 플랫폼을 자주 사용하는 사용자라면 공식웹사이트보다 편리하게 데이터 및 파일을 관리할 수 있도록 돕기 위한 프로젝트입니다.
 
+OGK Desktop에서는 가상 계정으로 청구 목록, 복수청구 상세, 첨부 저장 검토와 작업 기록을 체험할 수 있습니다. [데스크톱 미리보기 실행](docs/desktop-preview.md)
 
 ### 후원하기
 - [정보공개센터 후원하기](https://www.opengirok.or.kr/)

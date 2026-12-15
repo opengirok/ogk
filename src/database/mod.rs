@@ -33,7 +33,7 @@ pub async fn create_bills<C: DatabaseClient>(
 ) -> Result<Vec<models::BillRow>, reqwest::Error> {
     let bills = bills_from_api
         .iter()
-        .map(|b| models::BillRow::new(b))
+        .map(models::from_portal)
         .collect();
 
     let response = database_client

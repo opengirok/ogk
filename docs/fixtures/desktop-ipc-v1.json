@@ -1,0 +1,217 @@
+{
+  "contractVersion": 1,
+  "cases": [
+    {
+      "id": "query-recent-seven-days",
+      "command": "bills_query_start",
+      "request": {
+        "accountId": "a1",
+        "from": "2026-12-08",
+        "to": "2026-12-14",
+        "generation": 3,
+        "idempotencyKey": "query-1"
+      },
+      "response": { "jobId": "query-1" },
+      "events": [
+        {
+          "kind": "progress",
+          "jobId": "query-1",
+          "accountId": "a1",
+          "seq": 1,
+          "phase": "fetch",
+          "unit": "page",
+          "done": 1,
+          "total": null
+        },
+        {
+          "kind": "finished",
+          "jobId": "query-1",
+          "accountId": "a1",
+          "seq": 2,
+          "status": "succeeded",
+          "result": {
+            "kind": "query",
+            "generation": 3,
+            "snapshotId": "s1",
+            "requestCount": 26,
+            "asOf": "2026-12-14T14:32:00+09:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "search-keeps-complete-group-count",
+      "command": "bills_list",
+      "request": {
+        "accountId": "a1",
+        "snapshotId": "s1",
+        "search": "성동구",
+        "status": "all",
+        "sort": "received_desc",
+        "page": 1,
+        "pageSize": 10
+      },
+      "response": {
+        "rowCount": 3,
+        "matchedBillCount": 3,
+        "pageToken": "pg1",
+        "rows": [
+          {
+            "kind": "single",
+            "rowId": "i1",
+            "billId": "b1",
+            "title": "2026년 하반기 도시공원 정비 예산",
+            "receivedDate": "2026-12-14",
+            "registrationNumber": "16820099",
+            "agency": "서울특별시 성동구",
+            "status": "received",
+            "matchToken": "m1"
+          },
+          {
+            "kind": "multi",
+            "rowId": "g1",
+            "title": "공공체육시설 대관료 감면 운영 현황",
+            "receivedDate": "2026-12-13",
+            "billCount": 5,
+            "matchCount": 1,
+            "agencyCount": 5,
+            "notice": { "completed": 4, "pending": 1, "unknown": 0 },
+            "matchToken": "m2"
+          },
+          {
+            "kind": "multi",
+            "rowId": "g2",
+            "title": "빗물받이 점검 및 정비 실적",
+            "receivedDate": "2026-12-11",
+            "billCount": 3,
+            "matchCount": 1,
+            "agencyCount": 3,
+            "notice": { "completed": 3, "pending": 0, "unknown": 0 },
+            "matchToken": "m3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "selection-uses-only-matching-bills",
+      "command": "bills_selection_update",
+      "request": {
+        "accountId": "a1",
+        "snapshotId": "s1",
+        "operation": "select",
+        "scope": { "kind": "row", "matchToken": "m2" }
+      },
+      "response": {
+        "selectionId": "sel1",
+        "selectedBillCount": 1,
+        "rows": [{ "rowId": "g1", "selectedBillCount": 1 }]
+      }
+    },
+    {
+      "id": "group-result-filters-independently",
+      "command": "bills_group",
+      "request": {
+        "accountId": "a1",
+        "snapshotId": "s1",
+        "rowId": "g1",
+        "status": "pending",
+        "page": 1,
+        "pageSize": 10
+      },
+      "response": {
+        "rowId": "g1",
+        "billCount": 5,
+        "filteredBillCount": 1,
+        "notice": { "completed": 4, "pending": 1, "unknown": 0 },
+        "rows": [
+          {
+            "billId": "b4",
+            "registrationNumber": "16812003",
+            "agency": "서울특별시 종로구",
+            "status": "in_progress",
+            "statusLabel": "처리 중",
+            "noticeState": "pending",
+            "noticeDate": null,
+            "resultSummary": "담당 부서 검토 중",
+            "attachments": { "state": "pending_notice", "count": null }
+          }
+        ]
+      }
+    },
+    {
+      "id": "download-plan-considers-full-group",
+      "command": "download_plan_start",
+      "request": {
+        "accountId": "a1",
+        "snapshotId": "s1",
+        "folderRef": "f1",
+        "scope": { "kind": "group", "rowId": "g1" },
+        "idempotencyKey": "plan-1"
+      },
+      "response": { "jobId": "plan-1" },
+      "events": [
+        {
+          "kind": "finished",
+          "jobId": "plan-1",
+          "accountId": "a1",
+          "seq": 1,
+          "status": "succeeded",
+          "result": {
+            "kind": "download_plan",
+            "planId": "p1",
+            "counts": { "bills": 5, "files": 5, "alreadySaved": 1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "download-reports-partial-success",
+      "command": "download_start",
+      "request": {
+        "accountId": "a1",
+        "planId": "p1",
+        "idempotencyKey": "save-1"
+      },
+      "response": { "jobId": "save-1" },
+      "events": [
+        {
+          "kind": "progress",
+          "jobId": "save-1",
+          "accountId": "a1",
+          "seq": 1,
+          "phase": "save",
+          "unit": "file",
+          "done": 4,
+          "total": 5
+        },
+        {
+          "kind": "finished",
+          "jobId": "save-1",
+          "accountId": "a1",
+          "seq": 2,
+          "status": "partial",
+          "result": {
+            "kind": "download",
+            "counts": { "saved": 4, "skipped": 1, "failed": 1 },
+            "issues": [
+              { "code": "DISK_FULL", "phase": "save", "itemRef": "file5", "retry": "after_fix" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "other-account-cannot-read-snapshot",
+      "command": "bills_group",
+      "request": {
+        "accountId": "a2",
+        "snapshotId": "s1",
+        "rowId": "g1",
+        "status": "all",
+        "page": 1,
+        "pageSize": 10
+      },
+      "error": { "code": "REF_OUT_OF_SCOPE", "phase": "validate", "retry": "none" }
+    }
+  ]
+}

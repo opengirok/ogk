@@ -106,7 +106,7 @@ mod tests {
     #[ignore]
     async fn test_post() {
         let supabase = Supabase::new();
-        let bill = BillRow::new(&DtlVo {
+        let bill = crate::database::models::from_portal(&DtlVo {
             clsdrResnCn: format!("test"),
             clsdrResnNm: format!("test"),
             chckerFnm: format!("test"),

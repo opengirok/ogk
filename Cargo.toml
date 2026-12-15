@@ -8,35 +8,54 @@ license-file = "LICENSE"
 homepage = "https://githb.com/opengirok/ogk"
 documentation = "https://githb.com/opengirok/ogk"
 repository = "https://githb.com/opengirok/ogk"
-readme = "README.md"
+readme = "readme.md"
+
+[workspace]
+members = ["apps/desktop/src-tauri"]
+default-members = ["."]
+resolver = "2"
+
+[lib]
+name = "ogk_core"
+
+[features]
+default = ["cli"]
+cli = ["dep:async-trait", "dep:base64", "dep:bcrypt", "dep:bytes", "dep:clap", "dep:console", "dep:csv", "dep:dirs", "dep:dotenv", "dep:futures", "dep:git2", "dep:indicatif", "dep:regex", "dep:reqwest", "dep:rust-crypto", "dep:tokio", "dep:toml"]
+desktop = ["dep:rusqlite", "dep:unicode-normalization"]
 
 [dependencies]
-async-trait = "0.1.52"
-base64 = "0.22.1"
-bcrypt = "0.15.1"
-bytes = "1.0.1"
+async-trait = { version = "0.1.52", optional = true }
+base64 = { version = "0.22.1", optional = true }
+bcrypt = { version = "0.15.1", optional = true }
+bytes = { version = "1.0.1", optional = true }
 chrono = "0.4"
-clap = { version = "4.5.4", features = ["derive"] }
-csv = "1.1.6"
-dirs = "5.0.1"
-dotenv = "0.15.0"
-futures = "0.3"
-git2 = "0.18.3"
-reqwest = { version = "0.12.4", features = [
+clap = { version = "4.5.4", features = ["derive"], optional = true }
+csv = { version = "1.1.6", optional = true }
+dirs = { version = "5.0.1", optional = true }
+dotenv = { version = "0.15.0", optional = true }
+futures = { version = "0.3", optional = true }
+git2 = { version = "0.18.3", optional = true }
+reqwest = { version = "0.12.4", optional = true, features = [
     "blocking",
     "cookies",
     "gzip",
     "json",
 ] }
-rust-crypto = "0.2.36"
+rust-crypto = { version = "0.2.36", optional = true }
 serde = { version = "1.0.114", features = ['derive'] }
 serde_json = "1.0"
-toml = "0.8.12"
-tokio = { version = "1.2.0", features = ["full"] }
-regex = "1.5"
-indicatif = "0.17.8"
-console = "0.15"
+toml = { version = "0.8.12", optional = true }
+tokio = { version = "1.2.0", features = ["full"], optional = true }
+regex = { version = "1.5", optional = true }
+indicatif = { version = "0.17.8", optional = true }
+console = { version = "0.15", optional = true }
+rusqlite = { version = "=0.44.0", features = ["bundled"], optional = true }
+unicode-normalization = { version = "0.1.23", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
 
 [[bin]]
 name = "ogk"
 path = "src/main.rs"
+required-features = ["cli"]

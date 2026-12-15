@@ -1,0 +1,857 @@
+{
+  "today": "2026-12-14",
+  "accounts": [
+    {
+      "id": "a1",
+      "name": "열린기록연구소"
+    },
+    {
+      "id": "a2",
+      "name": "지역정책네트워크"
+    }
+  ],
+  "claims": [
+    {
+      "row": {
+        "registration_number": "16822835",
+        "registration_proc_number": "216822835",
+        "group_id": "0cc002b43aecfcbcc5d2de86f54d56946b9e302b",
+        "request_date": "2026-12-14",
+        "notice_date": "2026-12-14",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "공공자전거 대여소별 이용 현황",
+        "request_description": "2026년 1월부터 11월까지 서울시 공공자전거 따릉이의 대여소별 월간 대여 및 반납 건수에 대한 정보공개를 청구합니다.\n\n대여소 번호, 대여소명, 자치구, 설치 위치를 포함한 통계 자료를 엑셀 파일로 제공해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시",
+        "proc_org_full_name": "서울특별시",
+        "proc_org_dept_name": "자전거정책과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216822835:1:0",
+          "name": "대여소별_이용현황_2026.xlsx",
+          "bytes": 2516582
+        },
+        {
+          "id": "216822835:1:1",
+          "name": "정보공개_결정통지서.pdf",
+          "bytes": 188416
+        },
+        {
+          "id": "216822835:1:2",
+          "name": "자료_이용안내.hwp",
+          "bytes": 53248
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16821467",
+        "registration_proc_number": "216821467",
+        "group_id": "7fe729b56fc41a985309df886ee96bb0ba1e04bc",
+        "request_date": "2026-12-14",
+        "notice_date": null,
+        "open_status": "처리 중",
+        "open_status_code": "130",
+        "request_subject": "어린이보호구역 교통안전시설 설치 내역",
+        "request_description": "2026년 어린이보호구역 교통안전시설 설치 내역에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시교육청",
+        "proc_org_full_name": "서울특별시교육청",
+        "proc_org_dept_name": "안전관리과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16820099",
+        "registration_proc_number": "216820099",
+        "group_id": "fe929b5441cfb2daed14fb56a2ef090715d73cdb",
+        "request_date": "2026-12-14",
+        "notice_date": null,
+        "open_status": "접수",
+        "open_status_code": "110",
+        "request_subject": "2026년 하반기 도시공원 정비 예산",
+        "request_description": "2026년 2026년 하반기 도시공원 정비 예산에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시 성동구",
+        "proc_org_full_name": "서울특별시 성동구",
+        "proc_org_dept_name": "공원녹지과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16819424",
+        "registration_proc_number": "216819424",
+        "group_id": "e4d61f8fc5c2849174eec562c5e6721cc9f33a07",
+        "request_date": "2026-12-13",
+        "notice_date": "2026-12-14",
+        "open_status": "부분 공개",
+        "open_status_code": "1411",
+        "request_subject": "지하철 역사별 승하차 인원 통계",
+        "request_description": "2026년 지하철 역사별 승하차 인원 통계에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울교통공사",
+        "proc_org_full_name": "서울교통공사",
+        "proc_org_dept_name": "수송운영처",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216819424:1:0",
+          "name": "역별_승하차인원.csv",
+          "bytes": 2516582
+        },
+        {
+          "id": "216819424:1:1",
+          "name": "부분공개_사유서.pdf",
+          "bytes": 188416
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16818056",
+        "registration_proc_number": "216818056",
+        "group_id": "d2607bdae93b58d59205b80461ce4a3c0652dd80",
+        "request_date": "2026-12-13",
+        "notice_date": "2026-12-14",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "생활폐기물 수거 및 처리 실적",
+        "request_description": "2026년 생활폐기물 수거 및 처리 실적에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시 마포구",
+        "proc_org_full_name": "서울특별시 마포구",
+        "proc_org_dept_name": "자원순환과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216818056:1:0",
+          "name": "폐기물_처리실적.xlsx",
+          "bytes": 188416
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16812001",
+        "registration_proc_number": "216812001",
+        "group_id": "fa55fdcba111fd0e4cd5a0049240d5c3ca9aa960",
+        "request_date": "2026-12-13",
+        "notice_date": "2026-12-13",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "공공체육시설 대관료 감면 운영 현황",
+        "request_description": "2026년 공공체육시설 대관료 감면 기준과 시설별 감면 적용 건수·금액을 청구합니다. 감면 사유별로 집계한 자료를 전자파일로 제공해 주시기 바랍니다.",
+        "result_description": "감면 기준과 적용 실적 공개",
+        "proc_org_name": "서울특별시 마포구",
+        "proc_org_full_name": "서울특별시 마포구",
+        "proc_org_dept_name": "체육진흥과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216812001:1:0",
+          "name": "대관료_감면기준.pdf",
+          "bytes": 253952
+        },
+        {
+          "id": "216812001:1:1",
+          "name": "시설별_감면실적.xlsx",
+          "bytes": 1153434
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16812002",
+        "registration_proc_number": "216812002",
+        "group_id": "fa55fdcba111fd0e4cd5a0049240d5c3ca9aa960",
+        "request_date": "2026-12-13",
+        "notice_date": "2026-12-14",
+        "open_status": "부분 공개",
+        "open_status_code": "1411",
+        "request_subject": "공공체육시설 대관료 감면 운영 현황",
+        "request_description": "2026년 공공체육시설 대관료 감면 기준과 시설별 감면 적용 건수·금액을 청구합니다. 감면 사유별로 집계한 자료를 전자파일로 제공해 주시기 바랍니다.",
+        "result_description": "개인 식별 항목을 제외하고 공개",
+        "proc_org_name": "서울특별시 성동구",
+        "proc_org_full_name": "서울특별시 성동구",
+        "proc_org_dept_name": "문화체육과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216812002:1:0",
+          "name": "비식별_적용실적.xlsx",
+          "bytes": 253952
+        },
+        {
+          "id": "216812002:1:1",
+          "name": "부분공개_결정통지서.pdf",
+          "bytes": 1153434
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16812003",
+        "registration_proc_number": "216812003",
+        "group_id": "fa55fdcba111fd0e4cd5a0049240d5c3ca9aa960",
+        "request_date": "2026-12-13",
+        "notice_date": null,
+        "open_status": "처리 중",
+        "open_status_code": "130",
+        "request_subject": "공공체육시설 대관료 감면 운영 현황",
+        "request_description": "2026년 공공체육시설 대관료 감면 기준과 시설별 감면 적용 건수·금액을 청구합니다. 감면 사유별로 집계한 자료를 전자파일로 제공해 주시기 바랍니다.",
+        "result_description": "담당 부서 검토 중",
+        "proc_org_name": "서울특별시 종로구",
+        "proc_org_full_name": "서울특별시 종로구",
+        "proc_org_dept_name": "건강체육과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16812004",
+        "registration_proc_number": "216812004",
+        "group_id": "fa55fdcba111fd0e4cd5a0049240d5c3ca9aa960",
+        "request_date": "2026-12-13",
+        "notice_date": "2026-12-13",
+        "open_status": "비공개",
+        "open_status_code": "1415",
+        "request_subject": "공공체육시설 대관료 감면 운영 현황",
+        "request_description": "2026년 공공체육시설 대관료 감면 기준과 시설별 감면 적용 건수·금액을 청구합니다. 감면 사유별로 집계한 자료를 전자파일로 제공해 주시기 바랍니다.",
+        "result_description": "개인정보 포함 사유로 비공개",
+        "proc_org_name": "서울특별시 동작구",
+        "proc_org_full_name": "서울특별시 동작구",
+        "proc_org_dept_name": "체육정책과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16812005",
+        "registration_proc_number": "216812005",
+        "group_id": "fa55fdcba111fd0e4cd5a0049240d5c3ca9aa960",
+        "request_date": "2026-12-13",
+        "notice_date": "2026-12-14",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "공공체육시설 대관료 감면 운영 현황",
+        "request_description": "2026년 공공체육시설 대관료 감면 기준과 시설별 감면 적용 건수·금액을 청구합니다. 감면 사유별로 집계한 자료를 전자파일로 제공해 주시기 바랍니다.",
+        "result_description": "시설별 집계와 운영 지침 공개",
+        "proc_org_name": "서울특별시 송파구",
+        "proc_org_full_name": "서울특별시 송파구",
+        "proc_org_dept_name": "생활체육과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216812005:1:0",
+          "name": "시설별_감면집계.xlsx",
+          "bytes": 253952
+        },
+        {
+          "id": "216812005:1:1",
+          "name": "대관료_운영지침.pdf",
+          "bytes": 1153434
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16816688",
+        "registration_proc_number": "216816688",
+        "group_id": "39593826f16bc62cf67222f5d490f8d1ee77c2ae",
+        "request_date": "2026-12-12",
+        "notice_date": null,
+        "open_status": "처리 중",
+        "open_status_code": "130",
+        "request_subject": "보행환경 개선사업 추진 현황",
+        "request_description": "2026년 보행환경 개선사업 추진 현황에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시 종로구",
+        "proc_org_full_name": "서울특별시 종로구",
+        "proc_org_dept_name": "도로과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16816013",
+        "registration_proc_number": "216816013",
+        "group_id": "b8fe20444fb509ad922968a8bc90613a72dcdc3c",
+        "request_date": "2026-12-11",
+        "notice_date": "2026-12-14",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "한강공원 편의시설 유지관리 현황",
+        "request_description": "2026년 한강공원 편의시설 유지관리 현황에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시",
+        "proc_org_full_name": "서울특별시",
+        "proc_org_dept_name": "미래한강본부",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216816013:1:0",
+          "name": "시설물_점검결과.pdf",
+          "bytes": 2516582
+        },
+        {
+          "id": "216816013:1:1",
+          "name": "공원별_유지관리비.xlsx",
+          "bytes": 188416
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16814645",
+        "registration_proc_number": "216814645",
+        "group_id": "edb3c8cee27cb4f47a36ef6812e9c7c1e363fa4c",
+        "request_date": "2026-12-11",
+        "notice_date": "2026-12-14",
+        "open_status": "비공개",
+        "open_status_code": "1415",
+        "request_subject": "시내버스 노선별 민원 접수 내역",
+        "request_description": "2026년 시내버스 노선별 민원 접수 내역에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시",
+        "proc_org_full_name": "서울특별시",
+        "proc_org_dept_name": "버스정책과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16813277",
+        "registration_proc_number": "216813277",
+        "group_id": "d4ffa08c56c0d7ed47aa952da2bc2a0a13c283ff",
+        "request_date": "2026-12-11",
+        "notice_date": "2026-12-14",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "공공도서관 장서 구입비 집행 내역",
+        "request_description": "2026년 공공도서관 장서 구입비 집행 내역에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시교육청",
+        "proc_org_full_name": "서울특별시교육청",
+        "proc_org_dept_name": "평생교육과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216813277:1:0",
+          "name": "자료구입비_집행내역.xlsx",
+          "bytes": 53248
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16811001",
+        "registration_proc_number": "216811001",
+        "group_id": "dcb7ddf724c750870e4ea3e45b9c6f1a0306ca4a",
+        "request_date": "2026-12-11",
+        "notice_date": "2026-12-12",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "빗물받이 점검 및 정비 실적",
+        "request_description": "2026년 빗물받이 점검 및 정비 건수를 월별·동별로 집계한 자료와 정비 기준을 청구합니다.",
+        "result_description": "동별 정비 실적 공개",
+        "proc_org_name": "서울특별시 성동구",
+        "proc_org_full_name": "서울특별시 성동구",
+        "proc_org_dept_name": "치수과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216811001:1:0",
+          "name": "동별_정비실적.xlsx",
+          "bytes": 253952
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16811002",
+        "registration_proc_number": "216811002",
+        "group_id": "dcb7ddf724c750870e4ea3e45b9c6f1a0306ca4a",
+        "request_date": "2026-12-11",
+        "notice_date": "2026-12-13",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "빗물받이 점검 및 정비 실적",
+        "request_description": "2026년 빗물받이 점검 및 정비 건수를 월별·동별로 집계한 자료와 정비 기준을 청구합니다.",
+        "result_description": "월별 집계 자료 공개",
+        "proc_org_name": "서울특별시 마포구",
+        "proc_org_full_name": "서울특별시 마포구",
+        "proc_org_dept_name": "물관리과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216811002:1:0",
+          "name": "월별_점검자료.csv",
+          "bytes": 253952
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16811003",
+        "registration_proc_number": "216811003",
+        "group_id": "dcb7ddf724c750870e4ea3e45b9c6f1a0306ca4a",
+        "request_date": "2026-12-11",
+        "notice_date": "2026-12-14",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "빗물받이 점검 및 정비 실적",
+        "request_description": "2026년 빗물받이 점검 및 정비 건수를 월별·동별로 집계한 자료와 정비 기준을 청구합니다.",
+        "result_description": "공개 결정 통지",
+        "proc_org_name": "서울특별시 광진구",
+        "proc_org_full_name": "서울특별시 광진구",
+        "proc_org_dept_name": "치수과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": "확인 실패",
+      "attachments": [
+        {
+          "id": "216811003:1:0",
+          "name": "정비_현황.xlsx",
+          "bytes": 253952
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16812602",
+        "registration_proc_number": "216812602",
+        "group_id": "05b9b6ae541921d07e9222d7b1b73db70465caac",
+        "request_date": "2026-12-10",
+        "notice_date": null,
+        "open_status": "처리 중",
+        "open_status_code": "130",
+        "request_subject": "청년 주거 지원사업 신청 현황",
+        "request_description": "2026년 청년 주거 지원사업 신청 현황에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울주택도시공사",
+        "proc_org_full_name": "서울주택도시공사",
+        "proc_org_dept_name": "주거복지처",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16811234",
+        "registration_proc_number": "216811234",
+        "group_id": "2fe47472ffa4ae72bff332e5c5375c464375fa18",
+        "request_date": "2026-12-10",
+        "notice_date": "2026-12-13",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "자치구별 미세먼지 측정 자료",
+        "request_description": "2026년 자치구별 미세먼지 측정 자료에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시",
+        "proc_org_full_name": "서울특별시",
+        "proc_org_dept_name": "대기정책과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216811234:1:0",
+          "name": "측정소_자료.csv",
+          "bytes": 188416
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16809866",
+        "registration_proc_number": "216809866",
+        "group_id": "c5317734df6df9684c1b138ae2de7bcce43c9377",
+        "request_date": "2026-12-10",
+        "notice_date": "2026-12-13",
+        "open_status": "부분 공개",
+        "open_status_code": "1411",
+        "request_subject": "공영주차장 운영 수입과 지출",
+        "request_description": "2026년 공영주차장 운영 수입과 지출에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울시설공단",
+        "proc_org_full_name": "서울시설공단",
+        "proc_org_dept_name": "주차시설운영처",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216809866:1:0",
+          "name": "운영수지.pdf",
+          "bytes": 53248
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16809191",
+        "registration_proc_number": "216809191",
+        "group_id": "3b60d51d4502e8993d9f1b48da083b1e473d052a",
+        "request_date": "2026-12-09",
+        "notice_date": "2026-12-12",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "보건소 예방접종 사업 실적",
+        "request_description": "2026년 보건소 예방접종 사업 실적에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시 강서구",
+        "proc_org_full_name": "서울특별시 강서구",
+        "proc_org_dept_name": "건강관리과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16807823",
+        "registration_proc_number": "216807823",
+        "group_id": "07ec9beee8cce6d5f0f06bbe9d9ee405eb32f778",
+        "request_date": "2026-12-09",
+        "notice_date": "2026-12-12",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "수도관 교체공사 계약 현황",
+        "request_description": "2026년 수도관 교체공사 계약 현황에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시",
+        "proc_org_full_name": "서울특별시",
+        "proc_org_dept_name": "상수도사업본부",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": "접근 제한",
+      "attachments": [
+        {
+          "id": "216807823:1:0",
+          "name": "계약내역.xlsx",
+          "bytes": 188416
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16806455",
+        "registration_proc_number": "216806455",
+        "group_id": "ea3b5d4673adb06c45babb051e27d78445f2238e",
+        "request_date": "2026-12-09",
+        "notice_date": null,
+        "open_status": "처리 중",
+        "open_status_code": "130",
+        "request_subject": "문화재 보수공사 추진 일정",
+        "request_description": "2026년 문화재 보수공사 추진 일정에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시 중구",
+        "proc_org_full_name": "서울특별시 중구",
+        "proc_org_dept_name": "문화정책과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16805780",
+        "registration_proc_number": "216805780",
+        "group_id": "d5f7cbd193c52e2c1bfc93d53f5db076c4a60e97",
+        "request_date": "2026-12-08",
+        "notice_date": "2026-12-11",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "전통시장 활성화 사업 지원 내역",
+        "request_description": "2026년 전통시장 활성화 사업 지원 내역에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시 동작구",
+        "proc_org_full_name": "서울특별시 동작구",
+        "proc_org_dept_name": "경제정책과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": "확인 실패",
+      "attachments": [
+        {
+          "id": "216805780:1:0",
+          "name": "시장별_지원현황.xlsx",
+          "bytes": 2516582
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16804412",
+        "registration_proc_number": "216804412",
+        "group_id": "dbafcbed2b26d50e2b1b8f0a80fd0496ea937622",
+        "request_date": "2026-12-08",
+        "notice_date": "2026-12-11",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "장애인 이동지원 차량 운행 실적",
+        "request_description": "2026년 장애인 이동지원 차량 운행 실적에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울시설공단",
+        "proc_org_full_name": "서울시설공단",
+        "proc_org_dept_name": "이동지원처",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216804412:1:0",
+          "name": "운행실적.pdf",
+          "bytes": 188416
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16803044",
+        "registration_proc_number": "216803044",
+        "group_id": "17e0643296b05302e7180daf3060c69ee38f2dea",
+        "request_date": "2026-12-08",
+        "notice_date": "2026-12-11",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "공공체육시설 대관 현황",
+        "request_description": "2026년 공공체육시설 대관 현황에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시 송파구",
+        "proc_org_full_name": "서울특별시 송파구",
+        "proc_org_dept_name": "생활체육과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216803044:1:0",
+          "name": "시설별_대관현황.xlsx",
+          "bytes": 53248
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16802369",
+        "registration_proc_number": "216802369",
+        "group_id": "6ae7feaeb5d58392084ab948d8c0f76dd8acc643",
+        "request_date": "2026-12-04",
+        "notice_date": "2026-12-07",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "옥상녹화 지원사업 대상 건물 수",
+        "request_description": "2026년 옥상녹화 지원사업 대상 건물 수에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "서울특별시",
+        "proc_org_full_name": "서울특별시",
+        "proc_org_dept_name": "조경과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a1"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216802369:1:0",
+          "name": "지원사업.pdf",
+          "bytes": 2516582
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16902835",
+        "registration_proc_number": "216902835",
+        "group_id": "91e4f8f4993b9bdef1de165a95950939bf7509d4",
+        "request_date": "2026-12-14",
+        "notice_date": "2026-12-14",
+        "open_status": "공개",
+        "open_status_code": "143",
+        "request_subject": "지역아동센터 운영비 지원 현황",
+        "request_description": "2026년 지역아동센터 운영비 지원 현황에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "경기도",
+        "proc_org_full_name": "경기도",
+        "proc_org_dept_name": "아동돌봄과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a2"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216902835:1:0",
+          "name": "운영비_지원현황.xlsx",
+          "bytes": 2516582
+        },
+        {
+          "id": "216902835:1:1",
+          "name": "공개결정.pdf",
+          "bytes": 188416
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16901467",
+        "registration_proc_number": "216901467",
+        "group_id": "0a8a5d73f1882662ba42ae6eefce57e6a1254969",
+        "request_date": "2026-12-14",
+        "notice_date": null,
+        "open_status": "처리 중",
+        "open_status_code": "130",
+        "request_subject": "취약계층 난방비 지원 실적",
+        "request_description": "2026년 취약계층 난방비 지원 실적에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "수원시",
+        "proc_org_full_name": "수원시",
+        "proc_org_dept_name": "복지정책과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a2"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    },
+    {
+      "row": {
+        "registration_number": "16900099",
+        "registration_proc_number": "216900099",
+        "group_id": "1616080a3fcf51d350c71bf98406cb736105c2a4",
+        "request_date": "2026-12-12",
+        "notice_date": "2026-12-14",
+        "open_status": "부분 공개",
+        "open_status_code": "1411",
+        "request_subject": "마을버스 정류장 시설 점검 결과",
+        "request_description": "2026년 마을버스 정류장 시설 점검 결과에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "성남시",
+        "proc_org_full_name": "성남시",
+        "proc_org_dept_name": "대중교통과",
+        "open_file_method": "전자파일",
+        "dept_sn": "1",
+        "user_id": "a2"
+      },
+      "attachmentIssue": null,
+      "attachments": [
+        {
+          "id": "216900099:1:0",
+          "name": "시설점검.pdf",
+          "bytes": 53248
+        }
+      ]
+    },
+    {
+      "row": {
+        "registration_number": "16899424",
+        "registration_proc_number": "216899424",
+        "group_id": "c3c8c621232dbc24eb6fee45adb68a6cda2f5fb1",
+        "request_date": "2026-12-10",
+        "notice_date": null,
+        "open_status": "접수",
+        "open_status_code": "110",
+        "request_subject": "공공급식 식자재 구매 내역",
+        "request_description": "2026년 공공급식 식자재 구매 내역에 관한 자료를 요청합니다. 보유하고 있는 최신 자료를 기준으로 세부 항목별 집계 내역과 산정 기준을 함께 제공해 주시기 바랍니다.\n\n개인정보가 포함된 항목은 제외하고 전자파일로 공개해 주시기 바랍니다.",
+        "result_description": null,
+        "proc_org_name": "경기도교육청",
+        "proc_org_full_name": "경기도교육청",
+        "proc_org_dept_name": "학교급식과",
+        "open_file_method": null,
+        "dept_sn": "1",
+        "user_id": "a2"
+      },
+      "attachmentIssue": null,
+      "attachments": []
+    }
+  ]
+}
