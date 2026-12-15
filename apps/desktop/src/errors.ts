@@ -16,6 +16,14 @@ const messages: Record<string, string> = {
   PORTAL_ACCOUNT_UNAVAILABLE: "포털에서 이용할 수 없는 계정입니다.",
   PORTAL_ACTION_REQUIRED:
     "정보공개포털 사이트에서 계정 확인을 마친 뒤 다시 로그인해 주세요.",
+  PORTAL_PASSWORD_CHANGE_REQUIRED:
+    "정보공개포털에서 비밀번호를 변경한 뒤 다시 로그인해 주세요.",
+  PORTAL_CONSENT_REQUIRED:
+    "정보공개포털에서 개인정보 이용에 다시 동의한 뒤 로그인해 주세요.",
+  PORTAL_ADDRESS_UPDATE_REQUIRED:
+    "정보공개포털에서 회원 정보의 주소를 갱신한 뒤 다시 로그인해 주세요.",
+  PORTAL_SESSION_REDIRECT:
+    "포털이 로그인 직후 다른 화면으로 이동시켰습니다. 공식 사이트에서 로그인 직후 화면을 확인해 주세요.",
   PORTAL_ID_MISMATCH:
     "이 조직에 연결했던 포털 아이디를 사용하세요. 다른 아이디는 계정을 추가해 연결할 수 있습니다.",
   PORTAL_FORBIDDEN: "정보공개포털에서 접근을 허용하지 않았습니다.",

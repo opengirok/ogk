@@ -29,12 +29,41 @@ npm run tauri -- dev
 
 ## Supabase 연결
 
-1. 프로젝트 관리자는 프로젝트의 Data API를 활성화하고 이메일 로그인 사용자를 준비합니다.
-2. SQL Editor에서 [OGK Desktop 스키마](migrations/ogk_bills_v1.sql)를 한 번 실행합니다. 앱의 **스키마 준비 안내**에서도 SQL을 볼 수 있습니다. 마이그레이션은 기존 CLI 테이블과 별개로 `public.ogk_bills_v1` 테이블과 RLS 정책을 추가합니다.
-3. 앱의 **계정 및 연동 → Supabase**에서 프로젝트 URL, `sb_publishable_`로 시작하는 키, Supabase Auth의 이메일·비밀번호를 입력합니다. **로그인 및 연결 확인**에서 현재 사용자와 테이블 조회를 확인합니다.
-4. **청구 내역 → DB 동기화**에서 **기간 내 청구 반영** 또는 **미통지 건 갱신**을 고릅니다. 프로젝트, 사용자, 청구 본문과 처리 결과를 포함한 전송 범위를 확인하고 **N건 반영**을 누릅니다.
+데스크톱은 **계정 및 연동 → Supabase**에서 선택한 포털 조직별로 연결 정보를 입력합니다. 별도의 `.env` 파일은 필요 없습니다.
 
-기간 내 청구 반영은 완료된 조회 기간 전체를 사용합니다. 미통지 갱신은 현재 Supabase 사용자와 조직의 미통지 행을 읽습니다. RLS는 Supabase 사용자별로 접근을 제한합니다. 서로 격리할 조직에는 각기 다른 Supabase Auth 사용자를 배정합니다.
+### 프로젝트를 한 번 준비하기
+
+1. Supabase Dashboard에서 사용할 클라우드 프로젝트를 열거나 새로 만듭니다. **Integrations → Data API**에서 **Enable Data API**를 켜고, 설정의 **Exposed schemas**에 `public`이 포함됐는지 확인합니다. [Data API 설정](https://supabase.com/docs/guides/api)
+2. **SQL Editor → New query**에서 [OGK Desktop 마이그레이션](migrations/ogk_bills_v1.sql) 전체를 붙여 넣고 한 번 실행합니다. 데스크톱용 `public.ogk_bills_v1`과 사용자별 접근 정책(RLS)이 만들어집니다. Data API에서 공개할 테이블을 선택하는 프로젝트라면 `ogk_bills_v1`을 목록에 추가합니다. [테이블 노출 설정](https://supabase.com/docs/guides/api/quickstart?database-method=sql)
+3. **Authentication → Users**에서 이메일·비밀번호로 로그인할 사용자를 준비합니다. 이미 그런 사용자가 있으면 그대로 사용할 수 있습니다. 새 사용자는 **Add user**에서 만들고, 이메일 확인이 필요한 경우 확인까지 마칩니다. 서로 접근을 분리해야 하는 조직에는 각각 별도의 Supabase Auth 사용자를 배정합니다. [Supabase Auth 사용자 관리](https://supabase.com/docs/guides/auth/users)
+
+### 앱에서 연결하기
+
+정보공개포털 계정을 추가하고 해당 조직을 선택한 뒤 **계정 및 연동 → Supabase**를 엽니다.
+
+| 앱 입력란 | 입력값 |
+|---|---|
+| 프로젝트 URL | 해당 프로젝트의 `https://<프로젝트-ref>.supabase.co` 주소. Dashboard의 **Connect**에서 복사합니다. |
+| Publishable key | 같은 프로젝트의 **Settings → API Keys**에서 `sb_publishable_`로 시작하는 키를 복사합니다. |
+| Supabase 사용자 이메일 | **Authentication → Users**에 등록된 사용자의 이메일입니다. |
+| Supabase 사용자 비밀번호 | 해당 Auth 사용자의 로그인 비밀번호입니다. |
+
+**로그인 및 연결 확인**을 누릅니다. 앱은 Auth 로그인과 대상 테이블 읽기를 확인하므로 테이블이 비어 있어도 연결할 수 있습니다. **이 기기에 연결 정보 저장**을 선택하면 로그인 갱신에 필요한 정보가 macOS Keychain 또는 Windows Credential Manager에 저장됩니다. 데스크톱에 입력하는 키는 Publishable key입니다. `sb_secret_`와 `service_role`은 관리자용으로 보관합니다. [Supabase API 키 종류](https://supabase.com/docs/guides/getting-started/api-keys)
+
+### 첫 동기화 확인하기
+
+1. **청구 내역**에서 저장할 청구가 있는 짧은 기간을 조회합니다.
+2. **DB 동기화 → 기간 내 청구 반영**을 선택합니다. 선택한 기간 전체가 대상입니다. 검토 화면에서 프로젝트, Supabase 사용자, 건수, 청구 본문과 처리 결과의 전송 범위를 확인하고 **N건 반영**을 누릅니다.
+3. 앱의 **작업 기록**에서 반영 결과를 확인합니다. 프로젝트 관리자는 Supabase **Table Editor → `public.ogk_bills_v1`**에서 같은 청구의 접수번호와 반영된 상태를 대조할 수 있습니다.
+
+이미 반영한 미통지 건의 결과를 새로 확인할 때는 **미통지 건 갱신**을 사용합니다. 이 작업은 현재 Supabase 사용자와 포털 조직에 저장된 미통지 건을 대상으로 합니다.
+
+| 증상 | 확인할 설정 |
+|---|---|
+| URL이나 키를 확인하라는 메시지가 표시됨 | 프로젝트 기본 URL과 `sb_publishable_` 키가 같은 프로젝트에서 발급됐는지 확인합니다. URL은 `/rest/v1` 경로를 붙이기 전의 주소를 사용합니다. |
+| 로그인이 실패함 | Auth 사용자 이메일과 비밀번호를 확인하고, 프로젝트의 이메일 로그인과 해당 사용자의 이메일 확인 상태를 확인합니다. |
+| 테이블 구조 또는 권한 오류가 표시됨 | 연결하려는 프로젝트에 마이그레이션을 적용했는지 확인합니다. 이어서 Data API의 `public` 노출 설정과 `ogk_bills_v1`의 RLS 정책을 확인합니다. |
+| 연결은 됐지만 데이터가 없음 | 연결 확인은 읽기만 수행합니다. 첫 기간 반영이 완료됐는지 작업 기록을 확인합니다. |
 
 ## GitHub 게시
 
