@@ -1,5 +1,7 @@
 # Supabase 설정하기
 
+이 문서는 기존 CLI의 Supabase 설정을 설명합니다. 데스크톱 앱의 프로젝트 준비와 계정 설정은 [데스크톱 Supabase 연결 가이드](desktop-integrations.md#4-supabase-연결과-동기화)를 참고하세요.
+
 1. [Supabase](https://supabase.com/)에 가입합니다.
 2. `Organization`과 `Project`를 생성합니다.
 3. 데이터를 저장할 `Table`을 생성합니다.

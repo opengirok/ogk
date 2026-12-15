@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "OGK local preview commands for its main WebView",
+  "description": "OGK local commands for its main WebView",
   "windows": [
     "main"
   ],
@@ -19,6 +19,29 @@
     "allow-jobs-list",
     "allow-jobs-get",
     "allow-jobs-cancel",
-    "allow-jobs-retry"
+    "allow-jobs-retry",
+    "allow-settings-get",
+    "allow-account-activate",
+    "allow-portal-challenge",
+    "allow-accounts-connect",
+    "allow-accounts-reauth",
+    "allow-accounts-update",
+    "allow-accounts-logout",
+    "allow-accounts-disconnect",
+    "allow-vault-retry-cleanup",
+    "allow-folders-pick",
+    "allow-db-connect",
+    "allow-db-check",
+    "allow-db-disconnect",
+    "allow-db-plan",
+    "allow-db-start",
+    "allow-review-cancel",
+    "allow-git-tools",
+    "allow-git-check",
+    "allow-git-save",
+    "allow-git-disconnect",
+    "allow-git-plan",
+    "allow-git-start",
+    "allow-git-resume"
   ]
 }

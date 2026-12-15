@@ -12,12 +12,12 @@
   "app": {
     "withGlobalTauri": false,
     "windows": [
-      { "label": "main", "title": "OGK Desktop", "width": 1250, "height": 820, "minWidth": 390, "minHeight": 500 }
+      { "label": "main", "create": false, "title": "OGK Desktop", "width": 1250, "height": 820, "minWidth": 390, "minHeight": 500 }
     ],
     "security": {
       "capabilities": ["main"],
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'",
-      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:1420; object-src 'none'; base-uri 'none'; form-action 'none'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:1420; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
     }
   },
   "bundle": { "active": true, "targets": ["nsis", "dmg"], "icon": ["icons/icon.png", "icons/icon.ico", "icons/icon.icns"], "macOS": { "minimumSystemVersion": "14.0" } }

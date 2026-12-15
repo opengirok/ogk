@@ -35,6 +35,6 @@ npm test
 npm run build
 ```
 
-브라우저와 Tauri가 공유하는 요청·응답 형태는 [IPC 계약 예제](fixtures/desktop-ipc-v1.json)를 참고한다. 실제 계정 연결, 파일 스트리밍 및 외부 연동은 [전체 설계의 다음 단계](implementation-readiness.md#구현-순서와-완료-기준)에서 다룬다.
+브라우저와 Tauri가 공유하는 요청·응답 형태는 [IPC 계약 예제](fixtures/desktop-ipc-v1.json)를 참고한다. 설치 앱에서 실제 계정으로 전환하려면 [데스크톱 설정과 사용](desktop-setup.md)을 참고한다.
 
 Apple Silicon에서 macOS 개발용 `.app`을 빌드하고, 로컬 WKWebView에서 복수청구의 첨부 6개를 저장하는 시뮬레이션이 SQLite 작업 이력에 완료로 남는 것을 확인했다. 브라우저에서도 계정 전환, 검색 결과 유지, 첨부 저장 검토, 작업 중지·재시도와 중복 방지를 확인했다. Windows 설치와 macOS 배포 서명은 배포 검증 단계에서 확인한다.

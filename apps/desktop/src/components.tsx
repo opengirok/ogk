@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import type { Attachment, Bill, Detail, Group, Plan } from "./api/types";
 
 const paths = {
@@ -16,6 +16,7 @@ const paths = {
   clip: "m20 11-8.5 8.5a5.3 5.3 0 1 1-7.5-7.5l9-9a3.5 3.5 0 0 1 5 5l-9 9a1.7 1.7 0 0 1-2.4-2.4l8-8",
   folder: "M3 7q0-2 2-2h5l2 2h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2ZM3 10h18",
   refresh: "M21 11a9 9 0 1 0-2.6 7.4M21 5v6h-6",
+  settings: "M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-7 2v4",
 };
 export function Icon({
   name,
@@ -112,7 +113,8 @@ const states: Record<string, string> = {
   none: "첨부 없음",
   pending_notice: "미통지",
   restricted: "접근 제한",
-  unavailable: "확인 실패",
+  unavailable: "확인 필요",
+  unqueried: "상세에서 확인",
 };
 export function attachmentLabel(b: Bill) {
   return b.attachments.state === "available"
@@ -120,7 +122,13 @@ export function attachmentLabel(b: Bill) {
     : (states[b.attachments.state] ?? "미확인");
 }
 
-export function NoticeSummary({ group }: { group: Group }) {
+export function NoticeSummary({
+  group,
+  live,
+}: {
+  group: Group;
+  live?: boolean;
+}) {
   const segments = [
     { label: "공개", tone: "open", count: group.decisionCounts.open },
     {
@@ -140,7 +148,11 @@ export function NoticeSummary({ group }: { group: Group }) {
         <strong>
           통지 완료 {group.notice.completed} / {group.billCount}건
         </strong>
-        <small>저장 가능한 첨부 {group.attachmentCount}개</small>
+        <small>
+          {live
+            ? "첨부는 청구별 상세 또는 저장 검토에서 확인"
+            : "저장 가능한 첨부 " + group.attachmentCount + "개"}
+        </small>
       </div>
       <svg
         className="notice-bar"
@@ -266,6 +278,7 @@ export function Modal({
   close: () => void;
 }) {
   const element = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const dialog = element.current;
     const focus = document.activeElement;
@@ -278,14 +291,14 @@ export function Modal({
   return (
     <dialog
       ref={element}
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
         close();
       }}
     >
       <div className="between modal-heading">
-        <h2 id="modal-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button className="icon" aria-label="닫기" onClick={close}>
           <Icon name="close" />
         </button>
@@ -297,11 +310,15 @@ export function Modal({
 
 export function PlanReview({
   plan,
+  organization,
+  live,
   busy,
   close,
   start,
 }: {
   plan: Plan;
+  organization?: string;
+  live?: boolean;
   busy: boolean;
   close: () => void;
   start: () => void;
@@ -310,6 +327,7 @@ export function PlanReview({
     <div className="stack">
       <div>
         <strong>{plan.title}</strong>
+        {organization && <p className="muted">{organization}</p>}
         <p className="row muted">
           <Icon name="folder" />
           {plan.folder}
@@ -337,8 +355,8 @@ export function PlanReview({
         <details>
           <summary>제외 사유 확인</summary>
           <ul className="exclusions">
-            {plan.excluded.map((item) => (
-              <li key={item.registrationNumber}>
+            {plan.excluded.map((item, index) => (
+              <li key={index}>
                 {item.agency} · {item.registrationNumber}{" "}
                 <span>{item.reason}</span>
               </li>
@@ -352,9 +370,11 @@ export function PlanReview({
           <FileList files={plan.files} />
         </details>
       )}
-      <p className="muted">
-        미리보기에서는 실제 파일 대신 작업 결과를 기록합니다.
-      </p>
+      {!live && (
+        <p className="muted">
+          미리보기에서는 실제 파일 대신 작업 결과를 기록합니다.
+        </p>
+      )}
       <div className="actions">
         <button className="btn" onClick={close}>
           취소

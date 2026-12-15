@@ -932,3 +932,85 @@ dialog::backdrop {
     padding-inline: 9px;
   }
 }
+
+.live-context {
+  padding: 6px 0;
+  gap: 6px;
+}
+.live-context small {
+  color: var(--muted);
+}
+.connect-shortcut {
+  width: 100%;
+}
+.settings-stack,
+.connection-section,
+.integration-form,
+.field {
+  display: grid;
+  gap: 10px;
+}
+.connection-section {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.connection-section h3,
+.connection-section p {
+  margin: 0;
+}
+.field {
+  gap: 4px;
+  color: var(--ink);
+  font-size: 13px;
+  min-width: 0;
+}
+.field input,
+.field select,
+.prepared-sql textarea {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  min-height: 34px;
+  padding: 7px 9px;
+  width: 100%;
+}
+.integration-form .actions {
+  justify-content: flex-start;
+}
+.selectable,
+.review-tally dd,
+.review-files li,
+.selectable-files span {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.captcha {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.captcha img {
+  max-width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.captcha audio {
+  max-width: 100%;
+}
+form fieldset,
+.modal-body fieldset {
+  border: 1px solid var(--line);
+  padding: 8px;
+  border-radius: 8px;
+  min-width: 0;
+}
+@media (max-width: 680px) {
+  .head {
+    flex-wrap: wrap;
+  }
+  .live-context .actions {
+    flex-wrap: wrap;
+  }
+}

@@ -4,13 +4,19 @@ use serde_json::{json, Value};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Error {
-    pub code: &'static str,
+    pub code: std::borrow::Cow<'static, str>,
+    #[serde(alias = "retry_at", skip_serializing_if = "Option::is_none")]
+    pub retry_at: Option<String>,
 }
 impl Error {
     pub fn new(code: &'static str) -> Self {
-        Self { code }
+        Self {
+            code: code.into(),
+            retry_at: None,
+        }
     }
     pub fn input() -> Self {
         Self::new("INVALID_INPUT")
@@ -30,18 +36,18 @@ impl From<serde_json::Error> for Error {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct Account {
     pub id: String,
     pub name: String,
 }
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct Attachment {
     pub id: String,
     pub name: String,
     pub bytes: i64,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub struct Claim {
     pub row: BillRow,
     pub attachment_issue: Option<String>,
@@ -64,12 +70,24 @@ impl Claim {
             .unwrap_or("기관 미확인")
     }
     pub fn status(&self) -> &'static str {
-        match self.row.open_status.as_deref() {
-            Some("공개") => "open",
-            Some("부분 공개") => "partial",
-            Some("비공개") => "closed",
-            Some("처리 중") => "in_progress",
-            Some("접수") => "received",
+        let decision = self.row.open_type.as_deref().map(str::trim);
+        let label = if self
+            .row
+            .notice_date
+            .as_ref()
+            .is_some_and(|date| !date.trim().is_empty())
+            && matches!(decision, Some("공개" | "부분 공개" | "부분공개" | "비공개"))
+        {
+            decision
+        } else {
+            self.row.open_status.as_deref().map(str::trim)
+        };
+        match label {
+            Some("공개" | "공개완료") => "open",
+            Some("부분 공개" | "부분공개" | "부분공개완료") => "partial",
+            Some("비공개" | "비공개완료") => "closed",
+            Some("처리 중" | "처리중" | "처리기관 접수") => "in_progress",
+            Some("접수" | "접수완료") => "received",
             _ => "unknown",
         }
     }
@@ -109,8 +127,10 @@ impl Claim {
     pub fn summary(&self) -> Value {
         let state = match self.attachment_issue.as_deref() {
             Some("접근 제한") => "restricted",
+            Some("첨부 미조회") if self.notice_state() == "pending" => "pending_notice",
+            Some("첨부 미조회") => "unqueried",
+            _ if !self.attachments.is_empty() => "available",
             Some(_) => "unavailable",
-            None if !self.attachments.is_empty() => "available",
             None if self.notice_state() == "pending" => "pending_notice",
             None => "none",
         };
@@ -274,6 +294,20 @@ pub struct Job {
     pub saved: usize,
     pub skipped: usize,
     pub status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<Error>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<Value>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub failed: usize,
     pub seq: u64,
     pub created_at: String,
+}
+
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }

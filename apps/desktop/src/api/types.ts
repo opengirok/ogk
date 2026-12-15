@@ -1,3 +1,10 @@
+import type {
+  Bootstrap,
+  DbResult,
+  GitResult,
+  IntegrationsApi,
+} from "./integrations";
+
 export const CONTRACT_VERSION = 1;
 export type Account = { id: string; name: string };
 export type Owner = { accountId: string; snapshotId: string };
@@ -79,7 +86,25 @@ export type Job = {
   files: PlanFile[];
   saved: number;
   skipped: number;
-  status: "running" | "succeeded" | "cancelled" | "interrupted";
+  status:
+    | "running"
+    | "succeeded"
+    | "cancelled"
+    | "interrupted"
+    | "failed"
+    | "partial"
+    | "needsReview";
+  kind?: "download" | "db_sync" | "git_publish";
+  failed?: number;
+  items?: {
+    name: string;
+    state: "saved" | "failed";
+    fileId?: string;
+    bytes?: number;
+    code?: string;
+  }[];
+  result?: Finished["result"];
+  error?: { code: string; retryAt?: string };
   seq: number;
   createdAt: string;
 };
@@ -95,6 +120,8 @@ export type QueryResult = {
   generation: number;
   requestCount: number;
   asOf: string;
+  from?: string;
+  to?: string;
 };
 export type Finished = {
   kind: "finished";
@@ -102,8 +129,12 @@ export type Finished = {
   accountId: string;
   seq: number;
   status: string;
+  error?: { code: string; retryAt?: string };
   result:
     | QueryResult
+    | DbResult
+    | GitResult
+    | { kind: "db_plan" | "git_plan" }
     | { kind: "download_plan"; planId: string }
     | {
         kind: "download";
@@ -120,7 +151,14 @@ export type Event =
       done: number;
       total: number;
     }
-  | { kind: "error"; jobId: string; accountId: string; code: string };
+  | {
+      kind: "error";
+      jobId: string;
+      accountId: string;
+      code: string;
+      seq?: number;
+      retryAt?: string;
+    };
 export type QueryRequest = {
   accountId: string;
   from: string;
@@ -155,12 +193,8 @@ export type PlanRef = { accountId: string; planId: string };
 export type Accepted = { jobId: string };
 
 export interface OgkApi {
-  bootstrap(): Promise<{
-    contractVersion: number;
-    mode: string;
-    today: string;
-    accounts: Account[];
-  }>;
+  integrations?: IntegrationsApi;
+  bootstrap(): Promise<Bootstrap>;
   subscribe(listener: (event: Event) => void): Promise<() => void>;
   query(request: QueryRequest): Promise<Accepted>;
   list(request: ListRequest): Promise<List>;

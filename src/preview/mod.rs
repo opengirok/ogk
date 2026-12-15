@@ -20,10 +20,11 @@ struct Seed {
     claims: Vec<Claim>,
 }
 
-struct Snapshot {
+pub struct Snapshot {
     id: String,
     claims: Vec<Claim>,
     tokens: HashMap<String, Vec<String>>,
+    next_token: u64,
     selection: BTreeSet<String>,
 }
 
@@ -169,12 +170,7 @@ impl Preview {
         self.plans.retain(|_, p| p.account_id != req.account_id);
         self.snapshots.insert(
             req.account_id.clone(),
-            Snapshot {
-                id: snapshot_id.clone(),
-                claims,
-                tokens: HashMap::new(),
-                selection: BTreeSet::new(),
-            },
+            Snapshot::new(snapshot_id.clone(), claims),
         );
         let events = vec![
             json!({"kind":"finished","jobId":job_id,"accountId":req.account_id,"seq":1,"status":"succeeded","result":{
@@ -198,186 +194,34 @@ impl Preview {
     }
 
     pub fn list(&mut self, req: ListRequest) -> Result<Value> {
-        paging(req.page, req.page_size)?;
         self.snapshot(&req.owner)?;
-        let s = self
-            .snapshots
+        self.snapshots
             .get_mut(&req.owner.account_id)
-            .ok_or_else(Error::reference)?;
-        let search = req.search.trim().to_lowercase();
-        let groups = s.groups();
-        let mut list: Vec<_> = groups
-            .into_iter()
-            .filter_map(|(row_id, members)| {
-                let mut matches: Vec<_> = members
-                    .iter()
-                    .copied()
-                    .filter(|b| {
-                        (req.status == "all" || req.status == b.status()) && b.matches(&search)
-                    })
-                    .collect();
-                matches.sort_by(|a, b| sort_bills(a, b, req.sort));
-                (!matches.is_empty()).then_some((row_id, members, matches))
-            })
-            .collect();
-        list.sort_by(|a, b| sort_bills(a.2[0], b.2[0], req.sort).then_with(|| a.0.cmp(&b.0)));
-        let total = list.len();
-        let matched: usize = list.iter().map(|r| r.2.len()).sum();
-        let selection = &s.selection;
-        let mut tokens = Vec::new();
-        let mut page_ids = Vec::new();
-        let mut rows = Vec::new();
-        for (row_id, members, matches) in list
-            .into_iter()
-            .skip((req.page - 1) * req.page_size)
-            .take(req.page_size)
-        {
-            let bill = matches[0];
-            let ids: Vec<_> = matches.iter().map(|b| b.id()).collect();
-            let token = format!("row:{}:{}", s.tokens.len() + tokens.len(), row_id);
-            let selected = ids.iter().filter(|id| selection.contains(*id)).count();
-            page_ids.extend(ids.iter().cloned());
-            tokens.push((token.clone(), ids));
-            rows.push(if members.len() == 1 {
-                let mut row = bill.summary();
-                row["kind"] = json!("single"); row["rowId"] = json!(row_id);
-                row["matchToken"] = json!(token); row["matchCount"] = json!(1);
-                row["selectedCount"] = json!(selected);
-                row
-            } else {
-                json!({"kind":"multi","rowId":row_id,"title":bill.row.request_subject,"receivedDate":bill.row.request_date,
-                    "billCount":members.len(),"agencyCount":members.iter().map(|b| b.agency()).collect::<BTreeSet<_>>().len(),
-                    "matchCount":matches.len(),"matchToken":token,"selectedCount":selected,"notice":notice(&members)})
-            });
-        }
-        let page_token = format!("page:{}:{}", s.tokens.len() + tokens.len(), req.page);
-        tokens.push((page_token.clone(), page_ids));
-        s.tokens.extend(tokens);
-        Ok(
-            json!({"rows":rows,"rowCount":total,"matchedBillCount":matched,"pageToken":page_token,"selectedBillCount":s.selection.len()}),
-        )
+            .ok_or_else(Error::reference)?
+            .list(req)
     }
-
     pub fn select(&mut self, req: SelectRequest) -> Result<Value> {
         self.snapshot(&req.owner)?;
-        let s = self
-            .snapshots
+        self.snapshots
             .get_mut(&req.owner.account_id)
-            .ok_or_else(Error::reference)?;
-        if matches!(req.operation, SelectionOp::Clear) {
-            s.selection.clear();
-        } else {
-            let ids = req
-                .token
-                .as_ref()
-                .and_then(|token| s.tokens.get(token))
-                .ok_or_else(Error::reference)?;
-            for id in ids {
-                match req.operation {
-                    SelectionOp::Select => {
-                        s.selection.insert(id.clone());
-                    }
-                    SelectionOp::Clear | SelectionOp::Deselect => {
-                        s.selection.remove(id);
-                    }
-                }
-            }
-        }
-        Ok(json!({"selectionId": s.id, "selectedBillCount":s.selection.len()}))
+            .ok_or_else(Error::reference)?
+            .select(req)
     }
-
     pub fn detail(&self, req: DetailRequest) -> Result<Value> {
-        let claim = self
-            .snapshot(&req.owner)?
-            .claims
-            .iter()
-            .find(|b| b.id() == req.bill_id)
-            .ok_or_else(Error::reference)?;
-        let mut result = claim.summary();
-        result["body"] = json!(claim.row.request_description);
-        result["deptName"] = json!(claim.row.proc_org_dept_name);
-        result["files"] = json!(claim.attachments);
-        Ok(result)
+        self.snapshot(&req.owner)?;
+        self.snapshot(&req.owner)?.detail(req)
     }
-
     pub fn group(&self, req: GroupRequest) -> Result<Value> {
-        paging(req.page, req.page_size)?;
-        let s = self.snapshot(&req.owner)?;
-        let mut rows = s
-            .groups()
-            .remove(&req.row_id)
-            .filter(|r| r.len() > 1)
-            .ok_or_else(Error::reference)?;
-        rows.sort_by(|a, b| a.id().cmp(&b.id()));
-        let first = rows[0];
-        let body = rows
-            .iter()
-            .all(|b| b.row.request_description == first.row.request_description)
-            .then_some(&first.row.request_description)
-            .filter(|b| !b.is_empty());
-        let found: Vec<_> = rows
-            .iter()
-            .filter(|b| match req.status.as_str() {
-                "all" => true,
-                "pending" | "notified" => b.notice_state() == req.status,
-                _ => b.status() == req.status,
-            })
-            .collect();
-        let decision_counts: BTreeMap<_, _> = ["open", "partial", "closed"]
-            .into_iter()
-            .map(|status| {
-                (
-                    status,
-                    rows.iter()
-                        .filter(|bill| bill.status() == status && bill.notice_state() == "notified")
-                        .count(),
-                )
-            })
-            .collect();
-        let other_decisions = rows
-            .iter()
-            .filter(|bill| bill.notice_state() == "notified")
-            .count()
-            - decision_counts.values().sum::<usize>();
-        Ok(
-            json!({"rowId":req.row_id,"title":first.row.request_subject,"billCount":rows.len(),
-            "agencyCount":rows.iter().map(|b| b.agency()).collect::<BTreeSet<_>>().len(),"notice":notice(&rows),
-                "commonBody":body,"filteredBillCount":found.len(),"decisionCounts":decision_counts,"otherDecisions":other_decisions,
-            "attachmentCount":rows.iter().map(|b| if b.attachment_issue.is_none() { b.attachments.len() } else { 0 }).sum::<usize>(),
-            "rows":found.iter().skip((req.page-1)*req.page_size).take(req.page_size).map(|b| b.summary()).collect::<Vec<_>>() }),
-        )
+        self.snapshot(&req.owner)?;
+        self.snapshot(&req.owner)?.group(req)
     }
-
     pub fn plan(&mut self, req: PlanRequest) -> Result<(String, Vec<Value>)> {
         key(&req.idempotency_key)?;
         if req.folder_ref != "preview" {
             return Err(Error::reference());
         }
         let s = self.snapshot(&req.owner)?;
-        let chosen: Vec<&Claim> = match &req.scope {
-            Scope::Period => s.claims.iter().collect(),
-            Scope::Selection { selection_id } if selection_id == &s.id => s
-                .claims
-                .iter()
-                .filter(|b| s.selection.contains(&b.id()))
-                .collect(),
-            Scope::Group { row_id } => s
-                .groups()
-                .remove(row_id)
-                .filter(|r| r.len() > 1)
-                .ok_or_else(Error::reference)?,
-            Scope::Bill { bill_id } => vec![s
-                .claims
-                .iter()
-                .find(|b| b.id() == *bill_id)
-                .ok_or_else(Error::reference)?],
-            Scope::Attachment { attachment_id } => vec![s
-                .claims
-                .iter()
-                .find(|b| b.attachments.iter().any(|f| f.id == *attachment_id))
-                .ok_or_else(Error::reference)?],
-            Scope::Selection { .. } => return Err(Error::reference()),
-        };
+        let chosen = s.scope(&req.scope)?;
         let saved = self.saved_files(&req.owner.account_id)?;
         let mut files = Vec::new();
         let mut skipped = 0;
@@ -498,6 +342,11 @@ impl Preview {
             saved: 0,
             skipped,
             status: "running".into(),
+            kind: None,
+            result: None,
+            error: None,
+            items: Vec::new(),
+            failed: 0,
             seq: 0,
             created_at: Utc::now().to_rfc3339(),
         };
@@ -505,7 +354,12 @@ impl Preview {
         Ok(job)
     }
 
-    fn ensure_available(&self) -> Result<()> {
+    pub fn invalidate_view(&mut self) {
+        self.snapshots.clear();
+        self.plans.clear();
+    }
+
+    pub fn ensure_available(&self) -> Result<()> {
         if self.read_jobs(None)?.iter().any(|j| j.status == "running") {
             Err(Error::new("JOB_RUNNING"))
         } else {
@@ -606,6 +460,198 @@ impl Preview {
 }
 
 impl Snapshot {
+    pub fn new(id: String, claims: Vec<Claim>) -> Self {
+        Self {
+            id,
+            claims,
+            tokens: HashMap::new(),
+            next_token: 0,
+            selection: BTreeSet::new(),
+        }
+    }
+
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn claims(&self) -> &[Claim] {
+        &self.claims
+    }
+
+    pub fn scope(&self, scope: &Scope) -> Result<Vec<&Claim>> {
+        Ok(match scope {
+            Scope::Period => self.claims.iter().collect(),
+            Scope::Selection { selection_id } if selection_id == &self.id => self
+                .claims
+                .iter()
+                .filter(|b| self.selection.contains(&b.id()))
+                .collect(),
+            Scope::Group { row_id } => self
+                .groups()
+                .remove(row_id)
+                .filter(|r| r.len() > 1)
+                .ok_or_else(Error::reference)?,
+            Scope::Bill { bill_id } => vec![self
+                .claims
+                .iter()
+                .find(|b| b.id() == *bill_id)
+                .ok_or_else(Error::reference)?],
+            Scope::Attachment { attachment_id } => vec![self
+                .claims
+                .iter()
+                .find(|b| b.attachments.iter().any(|f| f.id == *attachment_id))
+                .ok_or_else(Error::reference)?],
+            Scope::Selection { .. } => return Err(Error::reference()),
+        })
+    }
+
+    pub fn list(&mut self, req: ListRequest) -> Result<Value> {
+        paging(req.page, req.page_size)?;
+        let s = self;
+        if s.tokens.len() > 2500 {
+            s.tokens.clear();
+        }
+        let first_token = s.next_token;
+        let search = req.search.trim().to_lowercase();
+        let groups = s.groups();
+        let mut list: Vec<_> = groups
+            .into_iter()
+            .filter_map(|(row_id, members)| {
+                let mut matches: Vec<_> = members
+                    .iter()
+                    .copied()
+                    .filter(|b| {
+                        (req.status == "all" || req.status == b.status()) && b.matches(&search)
+                    })
+                    .collect();
+                matches.sort_by(|a, b| sort_bills(a, b, req.sort));
+                (!matches.is_empty()).then_some((row_id, members, matches))
+            })
+            .collect();
+        list.sort_by(|a, b| sort_bills(a.2[0], b.2[0], req.sort).then_with(|| a.0.cmp(&b.0)));
+        let total = list.len();
+        let matched: usize = list.iter().map(|r| r.2.len()).sum();
+        let selection = &s.selection;
+        let mut tokens = Vec::new();
+        let mut page_ids = Vec::new();
+        let mut rows = Vec::new();
+        for (row_id, members, matches) in list
+            .into_iter()
+            .skip((req.page - 1) * req.page_size)
+            .take(req.page_size)
+        {
+            let bill = matches[0];
+            let ids: Vec<_> = matches.iter().map(|b| b.id()).collect();
+            let token = format!("{}:{}", s.id, first_token + tokens.len() as u64);
+            let selected = ids.iter().filter(|id| selection.contains(*id)).count();
+            page_ids.extend(ids.iter().cloned());
+            tokens.push((token.clone(), ids));
+            rows.push(if members.len() == 1 {
+                let mut row = bill.summary();
+                row["kind"] = json!("single"); row["rowId"] = json!(row_id);
+                row["matchToken"] = json!(token); row["matchCount"] = json!(1);
+                row["selectedCount"] = json!(selected);
+                row
+            } else {
+                json!({"kind":"multi","rowId":row_id,"title":bill.row.request_subject,"receivedDate":bill.row.request_date,
+                    "billCount":members.len(),"agencyCount":members.iter().map(|b| b.agency()).collect::<BTreeSet<_>>().len(),
+                    "matchCount":matches.len(),"matchToken":token,"selectedCount":selected,"notice":notice(&members)})
+            });
+        }
+        let page_token = format!("{}:{}", s.id, first_token + tokens.len() as u64);
+        tokens.push((page_token.clone(), page_ids));
+        s.next_token += tokens.len() as u64;
+        s.tokens.extend(tokens);
+        Ok(
+            json!({"rows":rows,"rowCount":total,"matchedBillCount":matched,"pageToken":page_token,"selectedBillCount":s.selection.len()}),
+        )
+    }
+
+    pub fn select(&mut self, req: SelectRequest) -> Result<Value> {
+        let s = self;
+        if matches!(req.operation, SelectionOp::Clear) {
+            s.selection.clear();
+        } else {
+            let ids = req
+                .token
+                .as_ref()
+                .and_then(|token| s.tokens.get(token))
+                .ok_or_else(Error::reference)?;
+            for id in ids {
+                match req.operation {
+                    SelectionOp::Select => {
+                        s.selection.insert(id.clone());
+                    }
+                    SelectionOp::Clear | SelectionOp::Deselect => {
+                        s.selection.remove(id);
+                    }
+                }
+            }
+        }
+        Ok(json!({"selectionId": s.id, "selectedBillCount":s.selection.len()}))
+    }
+
+    pub fn detail(&self, req: DetailRequest) -> Result<Value> {
+        let claim = self
+            .claims
+            .iter()
+            .find(|b| b.id() == req.bill_id)
+            .ok_or_else(Error::reference)?;
+        let mut result = claim.summary();
+        result["body"] = json!(claim.row.request_description);
+        result["deptName"] = json!(claim.row.proc_org_dept_name);
+        result["files"] = json!(claim.attachments);
+        Ok(result)
+    }
+
+    pub fn group(&self, req: GroupRequest) -> Result<Value> {
+        paging(req.page, req.page_size)?;
+        let s = self;
+        let mut rows = s
+            .groups()
+            .remove(&req.row_id)
+            .filter(|r| r.len() > 1)
+            .ok_or_else(Error::reference)?;
+        rows.sort_by(|a, b| a.id().cmp(&b.id()));
+        let first = rows[0];
+        let body = rows
+            .iter()
+            .all(|b| b.row.request_description == first.row.request_description)
+            .then_some(&first.row.request_description)
+            .filter(|b| !b.is_empty());
+        let found: Vec<_> = rows
+            .iter()
+            .filter(|b| match req.status.as_str() {
+                "all" => true,
+                "pending" | "notified" => b.notice_state() == req.status,
+                _ => b.status() == req.status,
+            })
+            .collect();
+        let decision_counts: BTreeMap<_, _> = ["open", "partial", "closed"]
+            .into_iter()
+            .map(|status| {
+                (
+                    status,
+                    rows.iter()
+                        .filter(|bill| bill.status() == status && bill.notice_state() == "notified")
+                        .count(),
+                )
+            })
+            .collect();
+        let other_decisions = rows
+            .iter()
+            .filter(|bill| bill.notice_state() == "notified")
+            .count()
+            - decision_counts.values().sum::<usize>();
+        Ok(
+            json!({"rowId":req.row_id,"title":first.row.request_subject,"billCount":rows.len(),
+            "agencyCount":rows.iter().map(|b| b.agency()).collect::<BTreeSet<_>>().len(),"notice":notice(&rows),
+                "commonBody":body,"filteredBillCount":found.len(),"decisionCounts":decision_counts,"otherDecisions":other_decisions,
+            "attachmentCount":rows.iter().map(|b| if b.attachment_issue.is_none() { b.attachments.len() } else { 0 }).sum::<usize>(),
+            "rows":found.iter().skip((req.page-1)*req.page_size).take(req.page_size).map(|b| b.summary()).collect::<Vec<_>>() }),
+        )
+    }
+
     fn groups(&self) -> BTreeMap<String, Vec<&Claim>> {
         let mut titles: BTreeMap<String, Vec<&Claim>> = BTreeMap::new();
         for claim in &self.claims {

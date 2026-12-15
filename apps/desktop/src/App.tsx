@@ -21,6 +21,7 @@ import {
   type Finished,
   type Group,
   type Job,
+  type JobRef,
   type List,
   type ListRequest,
   type OgkApi,
@@ -28,6 +29,15 @@ import {
   type Row,
   type Scope,
 } from "./api/types";
+
+import type { Bootstrap, Mode } from "./api/integrations";
+import {
+  DbSync,
+  GitPublish,
+  SettingsPanel,
+  type Section,
+} from "./Integrations";
+import { errorCode, errorText, requestKey } from "./errors";
 
 const filters = [
   ["all", "전체 상태"],
@@ -37,39 +47,21 @@ const filters = [
   ["partial", "부분 공개"],
   ["closed", "비공개"],
 ] as const;
-const workStatus = {
-  running: "저장 중",
+const workStatus: Record<Job["status"], string> = {
+  running: "진행 중",
   succeeded: "완료",
   cancelled: "중지됨",
   interrupted: "중단됨",
+  failed: "실패",
+  partial: "일부 완료",
+  needsReview: "원격 확인 필요",
 };
 const pageSize = 10;
 const firstDay = (today: string) =>
   new Date(Date.parse(today) - 6 * 86_400_000).toISOString().slice(0, 10);
-const requestKey = () =>
-  globalThis.crypto.getRandomValues(new Uint32Array(4)).join("-");
-const errorText = (error: unknown) => {
-  const code =
-    typeof error === "object" && error && "code" in error ? error.code : "";
-  switch (code) {
-    case "INVALID_INPUT":
-      return "조회 기간과 입력값을 확인해 주세요.";
-    case "SNAPSHOT_EXPIRED":
-      return "조회 결과가 만료되었습니다. 다시 조회해 주세요.";
-    case "REF_OUT_OF_SCOPE":
-      return "현재 조직의 조회 결과를 다시 열어 주세요.";
-    case "JOB_RUNNING":
-      return "진행 중인 저장을 마친 뒤 다시 시도해 주세요.";
-    case "PLAN_CHANGED":
-      return "이미 저장한 파일이 생겼습니다. 이 창을 닫고 저장 범위를 다시 검토해 주세요.";
-    case "NO_FILES":
-      return "새로 저장할 첨부 파일이 없습니다.";
-    case "CONTRACT_MISMATCH":
-      return "화면과 백엔드의 앱 버전이 일치하지 않습니다.";
-    default:
-      return "작업을 완료하지 못했습니다. 다시 시도해 주세요.";
-  }
-};
+
+type Range = { from: string; to: string };
+type Terminal = Finished | Extract<Event, { kind: "error" }>;
 
 type Route =
   | { kind: "bills" }
@@ -115,6 +107,23 @@ function Check({
 }
 
 export function App({ api }: { api: OgkApi }) {
+  const [mode, setMode] = useState<Mode>("fixture");
+  const [enabled, setEnabled] = useState(false);
+  const integrations = enabled ? api.integrations : undefined;
+  const live = mode === "live";
+  const [realAccounts, setRealAccounts] = useState<Account[]>([]);
+  const [portalReady, setPortalReady] = useState(false);
+  const [settings, setSettings] = useState<Section | null>(null);
+  const [dbSync, setDbSync] = useState<Job | true | null>(null);
+  const [gitPublish, setGitPublish] = useState<Job | null>(null);
+  const afterSettings = useRef<(() => void) | null>(null);
+  const [confirmedRange, setConfirmedRange] = useState<Range | null>(null);
+  const [requestedRange, setRequestedRange] = useState<Range | null>(null);
+  const [queryJob, setQueryJob] = useState<JobRef | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const detailSequence = useRef(0);
+  const currentSnapshot = useRef("");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountId, setAccountId] = useState("");
   const [today, setToday] = useState("");
@@ -149,9 +158,11 @@ export function App({ api }: { api: OgkApi }) {
   const [compact, setCompact] = useState(() => window.innerWidth < 960);
   const [keys, setKeys] = useState(false);
   const generation = useRef(0);
+  const activation = useRef(0);
   const currentAccount = useRef("");
-  const completed = useRef(new Map<string, Finished>());
-  const pending = useRef(new Map<string, (event: Finished) => void>());
+  const completed = useRef(new Map<string, Terminal>());
+  const pending = useRef(new Map<string, (event: Terminal) => void>());
+  const sequence = useRef(new Map<string, number>());
   const searchInput = useRef<HTMLInputElement>(null);
   const viewTitle = useRef<HTMLHeadingElement>(null);
   const listScroll = useRef<HTMLDivElement>(null);
@@ -176,35 +187,124 @@ export function App({ api }: { api: OgkApi }) {
     if (route.kind !== "bills")
       viewTitle.current?.focus({ preventScroll: true });
   }, [route]);
+  function applyBootstrap(
+    info: Bootstrap,
+    startQuery = false,
+    initial = false,
+  ) {
+    if (info.contractVersion !== CONTRACT_VERSION)
+      throw { code: "CONTRACT_MISMATCH" };
+    const mode = info.mode === "live" ? "live" : "fixture";
+    const active =
+      mode === "live"
+        ? (info.activeAccountId ?? "")
+        : (info.accounts[0]?.id ?? "");
+    const activated = ++activation.current;
+    ++generation.current;
+    ++detailSequence.current;
+    for (const [jobId, finish] of pending.current)
+      finish({
+        kind: "error",
+        jobId,
+        accountId: currentAccount.current,
+        code: "CANCELLED",
+      });
+    completed.current.clear();
+    sequence.current.clear();
+    if (currentAccount.current && currentAccount.current !== active)
+      afterSettings.current = null;
+    currentAccount.current = active;
+    currentSnapshot.current = "";
+    setEnabled(info.features?.includes("integrations") ?? false);
+    setMode(mode);
+    setAccounts(info.accounts);
+    setAccountId(active);
+    setToday(info.today);
+    const range = { from: firstDay(info.today), to: info.today };
+    setRange(range);
+    setRequestedRange(null);
+    setConfirmedRange(null);
+    setSnapshot("");
+    setList(null);
+    setDetail(null);
+    setDetailLoading(false);
+    setDetailVisible(false);
+    setDetailDismissed(false);
+    setAgencyDetail(null);
+    setGroup(null);
+    setPlan(null);
+    setJobs([]);
+    setSelectedJob("");
+    setQueryJob(null);
+    setSearch("");
+    setStatus("all");
+    setPage(1);
+    setError("");
+    setLoading(mode === "fixture" && !!active);
+    scrollTop.current = 0;
+    setPortalReady(false);
+    if (!initial || (mode === "live" && readRoute().kind === "group"))
+      go({ kind: "bills" });
+    if (info.features?.includes("integrations") && api.integrations) {
+      return api.integrations
+        .settings(active && mode === "live" ? { accountId: active } : {})
+        .then((result) => {
+          if (activated !== activation.current) return;
+          const authenticated =
+            mode === "live" &&
+            result.account?.id === active &&
+            result.account.authenticated;
+          setRealAccounts(result.accounts);
+          setPortalReady(authenticated);
+          if (authenticated && startQuery) setRequestedRange(range);
+        });
+    }
+    return Promise.resolve();
+  }
+
   useEffect(() => {
     let active = true;
     let clean: (() => void) | undefined;
     void (async () => {
       clean = await api.subscribe((event) => {
-        if (event.kind === "finished" && event.result.kind !== "download") {
+        if (!active || event.accountId !== currentAccount.current) return;
+        if (event.seq !== undefined) {
+          const last = sequence.current.get(event.jobId) ?? -1;
+          if (event.seq <= last) return;
+          if (sequence.current.size > 1000) sequence.current.clear();
+          sequence.current.set(event.jobId, event.seq);
+        }
+        if (event.kind === "finished" && event.error?.code === "AUTH_EXPIRED") {
+          setPortalReady(false);
+        }
+        const waiting =
+          event.kind === "finished" &&
+          (event.result.kind === "query" ||
+            event.result.kind === "download_plan");
+        if (waiting || event.kind === "error") {
           const callback = pending.current.get(event.jobId);
           if (callback) callback(event);
-          else completed.current.set(event.jobId, event);
-        } else if (active && event.accountId === currentAccount.current)
+          else {
+            if (completed.current.size > 100) completed.current.clear();
+            completed.current.set(event.jobId, event);
+          }
+        } else if (
+          event.kind !== "finished" ||
+          !["db_plan", "git_plan"].includes(event.result.kind)
+        ) {
           setLastEvent(event);
+        }
       });
       if (!active) {
         clean();
         return;
       }
       const info = await api.bootstrap();
-      if (!active) return;
-      if (info.contractVersion !== CONTRACT_VERSION)
-        throw { code: "CONTRACT_MISMATCH" };
-      if (!info.accounts[0]) throw { code: "LOCAL_DATA_ERROR" };
-      setAccounts(info.accounts);
-      setAccountId(info.accounts[0].id);
-      setToday(info.today);
-      setRange({ from: firstDay(info.today), to: info.today });
-    })().catch((e) => {
+      if (active) await applyBootstrap(info, false, true);
+    })().catch((error) => {
       if (active) {
         setLoading(false);
-        setError(errorText(e));
+        setError(errorText(error));
       }
     });
     return () => {
@@ -213,65 +313,229 @@ export function App({ api }: { api: OgkApi }) {
     };
   }, [api]);
 
-  async function finish(promise: Promise<Accepted>): Promise<Finished> {
+  async function finish(
+    promise: Promise<Accepted>,
+    onAccepted?: (jobId: string) => void,
+  ): Promise<Finished> {
+    const account = accountId;
     const { jobId } = await promise;
+    if (account !== currentAccount.current) throw { code: "CANCELLED" };
+    onAccepted?.(jobId);
     const event = completed.current.get(jobId);
     if (event) {
       completed.current.delete(jobId);
+      if (event.kind === "error") throw event;
       return event;
     }
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
+      let timer: number | undefined;
+      let checking = false;
+      const settle = (result: Terminal) => {
+        window.clearTimeout(timer);
+        window.clearInterval(timer);
         pending.current.delete(jobId);
-        reject({ code: "TIMEOUT" });
-      }, 10000);
-      pending.current.set(jobId, (result) => {
-        clearTimeout(timer);
-        pending.current.delete(jobId);
-        resolve(result);
-      });
+        if (result.kind === "error") reject(result);
+        else resolve(result);
+      };
+      pending.current.set(jobId, settle);
+      if (live) {
+        timer = window.setInterval(() => {
+          if (checking) return;
+          checking = true;
+          void api
+            .job({ accountId: account, jobId })
+            .then((job) => {
+              if (job.status === "running") return;
+              if (job.error || !job.result) {
+                settle({
+                  kind: "error",
+                  jobId,
+                  accountId: account,
+                  code: job.error?.code ?? "LOCAL_DATA_ERROR",
+                  retryAt: job.error?.retryAt,
+                });
+              } else {
+                settle({
+                  kind: "finished",
+                  jobId,
+                  accountId: account,
+                  seq: job.seq,
+                  status: job.status,
+                  result: job.result,
+                });
+              }
+            })
+            .catch((error) => {
+              if (errorCode(error) === "REF_OUT_OF_SCOPE")
+                settle({
+                  kind: "error",
+                  jobId,
+                  accountId: account,
+                  code: "CANCELLED",
+                });
+            })
+            .finally(() => {
+              checking = false;
+            });
+        }, 1500);
+      } else {
+        timer = window.setTimeout(
+          () =>
+            settle({
+              kind: "error",
+              jobId,
+              accountId: account,
+              code: "NETWORK_TIMEOUT",
+            }),
+          10000,
+        );
+      }
     });
   }
 
+  const queryFrom = live ? requestedRange?.from : range.from;
+  const queryTo = live ? requestedRange?.to : range.to;
   useEffect(() => {
     currentAccount.current = accountId;
-    if (!accountId || !range.from || !range.to) return;
+    if (!accountId || !queryFrom || !queryTo) return;
     const requestGeneration = ++generation.current;
     let active = true;
     setError("");
     setLoading(true);
-    setDetail(null);
-    setDetailVisible(false);
-    setDetailDismissed(false);
-    setList(null);
-    setSnapshot("");
-    setGroup(null);
-    setPage(1);
-    scrollTop.current = 0;
+    if (!live) {
+      setDetail(null);
+      setDetailVisible(false);
+      setDetailDismissed(false);
+      setList(null);
+      setSnapshot("");
+      setGroup(null);
+      setPage(1);
+      scrollTop.current = 0;
+    }
     void finish(
       api.query({
         accountId,
-        ...range,
+        from: queryFrom,
+        to: queryTo,
         generation: requestGeneration,
         idempotencyKey: requestKey(),
       }),
+      (jobId) => {
+        if (active && live) setQueryJob({ accountId, jobId });
+      },
     )
       .then((event) => {
         if (!active || requestGeneration !== generation.current) return;
         if (event.status !== "succeeded" || event.result.kind !== "query")
           throw { code: "LOCAL_DATA_ERROR" };
+        currentSnapshot.current = event.result.snapshotId;
+        ++detailSequence.current;
+        setDetail(null);
+        setDetailVisible(false);
+        setDetailDismissed(false);
         setSnapshot(event.result.snapshotId);
+        setConfirmedRange({ from: queryFrom, to: queryTo });
+        setPage(1);
+        scrollTop.current = 0;
       })
-      .catch((e) => {
-        if (active) setError(errorText(e));
+      .catch((error) => {
+        if (!active) return;
+        if (errorCode(error) === "AUTH_EXPIRED") setPortalReady(false);
+        if (errorCode(error) !== "CANCELLED") setError(errorText(error));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setQueryJob(null);
+        }
       });
     return () => {
       active = false;
     };
-  }, [api, accountId, range.from, range.to, refresh]);
+  }, [api, accountId, live, queryFrom, queryTo, refresh]);
+
+  async function integrationChanged(
+    info: Bootstrap | "reload" | "rename",
+    startQuery = false,
+  ) {
+    if (info === "rename") {
+      const next = await api.bootstrap();
+      setAccounts(next.accounts);
+      if (integrations)
+        setRealAccounts(
+          (await integrations.settings(accountId ? { accountId } : {}))
+            .accounts,
+        );
+      return;
+    }
+    await applyBootstrap(
+      info === "reload" ? await api.bootstrap() : info,
+      startQuery,
+    );
+  }
+
+  async function changeOrganization(value: string) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (
+        integrations &&
+        (!value ||
+          value === "fixture" ||
+          realAccounts.some((account) => account.id === value))
+      ) {
+        if (!value) {
+          setSettings("portal");
+          return;
+        }
+        const info = await integrations.activate(
+          value === "fixture"
+            ? { mode: "fixture" }
+            : { mode: "live", accountId: value },
+        );
+        await applyBootstrap(info, info.mode === "live");
+      } else {
+        currentAccount.current = value;
+        setAccountId(value);
+        setJobs([]);
+        setSearch("");
+        setStatus("all");
+        setPlan(null);
+        setAgencyDetail(null);
+        go({ kind: "bills" });
+      }
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function showSettings(section: Section, next?: () => void) {
+    afterSettings.current = next ?? null;
+    setSettings(section);
+  }
+
+  function closeSettings() {
+    setSettings(null);
+    const next = afterSettings.current;
+    afterSettings.current = null;
+    next?.();
+  }
+
+  function lookup(next: Range) {
+    setRequestedRange(next);
+    setRefresh((n) => n + 1);
+  }
+
+  async function cancelQuery() {
+    if (!queryJob) return;
+    try {
+      await api.cancel(queryJob);
+    } catch (error) {
+      setError(errorText(error));
+    }
+  }
 
   useEffect(() => {
     if (!snapshot) return;
@@ -313,6 +577,7 @@ export function App({ api }: { api: OgkApi }) {
   useEffect(() => {
     const first = list?.rows[0];
     if (
+      live ||
       detail ||
       detailDismissed ||
       loading ||
@@ -333,7 +598,17 @@ export function App({ api }: { api: OgkApi }) {
     return () => {
       active = false;
     };
-  }, [api, accountId, snapshot, list, detail, detailDismissed, loading, route]);
+  }, [
+    api,
+    accountId,
+    snapshot,
+    list,
+    detail,
+    detailDismissed,
+    loading,
+    route,
+    live,
+  ]);
 
   useEffect(() => {
     if (!snapshot || route.kind !== "group") return;
@@ -361,24 +636,41 @@ export function App({ api }: { api: OgkApi }) {
   useEffect(() => {
     if (!accountId) return;
     let active = true;
-    if (lastEvent?.kind === "error" && lastEvent.accountId === accountId)
-      setError(errorText(lastEvent));
-    void api
-      .jobs(accountId)
-      .then((values) => {
-        if (!active) return;
-        setJobs(values);
-        setSelectedJob((old) =>
-          values.some((j) => j.id === old) ? old : (values[0]?.id ?? ""),
-        );
-      })
-      .catch((e) => {
-        if (active) setError(errorText(e));
-      });
+    let checking = false;
+    function loadJobs() {
+      if (checking) return;
+      checking = true;
+      void api
+        .jobs(accountId)
+        .then((values) => {
+          if (!active) return;
+          setJobs((previous) =>
+            values.map((job) => {
+              const old = previous.find((entry) => entry.id === job.id);
+              return old && old.seq > job.seq ? old : job;
+            }),
+          );
+          setSelectedJob((old) =>
+            values.some((j) => j.id === old) ? old : (values[0]?.id ?? ""),
+          );
+        })
+        .catch((error) => {
+          if (active) setError(errorText(error));
+        })
+        .finally(() => {
+          checking = false;
+        });
+    }
+    loadJobs();
+    const timer =
+      live && route.kind === "jobs"
+        ? window.setInterval(loadJobs, 1500)
+        : undefined;
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
-  }, [api, accountId, route, lastEvent]);
+  }, [api, accountId, route, lastEvent, live]);
 
   useEffect(() => {
     if (route.kind !== "bills" || !list || !listScroll.current) return;
@@ -422,6 +714,49 @@ export function App({ api }: { api: OgkApi }) {
   const pages = Math.max(1, Math.ceil((list?.rowCount ?? 0) / pageSize));
   const account = accounts.find((a) => a.id === accountId);
   const hasRunning = jobs.some((j) => j.status === "running");
+  const firstRow = list?.rows[0];
+  const jobFiles = job?.items
+    ?.filter((item) => item.state === "saved" && item.fileId)
+    .map((item) => ({
+      id: item.fileId!,
+      name: item.name,
+      bytes: item.bytes ?? 0,
+    }));
+  const jobFailed = job?.items?.filter((item) => item.state === "failed") ?? [];
+  const downloadJob = !job?.kind || job.kind === "download";
+
+  function operationError(error: unknown) {
+    if (errorCode(error) === "AUTH_EXPIRED") setPortalReady(false);
+    if (errorCode(error) !== "CANCELLED") setError(errorText(error));
+  }
+
+  async function showStarted(jobId: string) {
+    setPlan(null);
+    setDbSync(null);
+    setGitPublish(null);
+    setSelectedJob(jobId);
+    go({ kind: "jobs" });
+    try {
+      setJobs(await api.jobs(accountId));
+    } catch (error) {
+      operationError(error);
+    }
+  }
+
+  async function resumeGit(job: Job, push: boolean) {
+    if (!integrations || busy) return;
+    setBusy(true);
+    try {
+      await showStarted(
+        (await integrations.gitResume({ accountId, jobId: job.id, push }))
+          .jobId,
+      );
+    } catch (error) {
+      operationError(error);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function select(
     operation: "select" | "deselect" | "clear",
@@ -445,27 +780,38 @@ export function App({ api }: { api: OgkApi }) {
     if (listScroll.current) scrollTop.current = listScroll.current.scrollTop;
   }
   function back() {
+    ++detailSequence.current;
+    setDetailLoading(false);
     setGroup(null);
     go({ kind: "bills" });
   }
   async function openRow(row: Row) {
     remember();
     if (row.kind === "multi") {
+      ++detailSequence.current;
+      setDetailLoading(false);
       returnRow.current = row.rowId;
       setGroupStatus("all");
       setGroupPage(1);
       setGroup(null);
       go({ kind: "group", id: row.rowId });
     } else {
+      const operation = ++detailSequence.current;
+      setDetailLoading(true);
       try {
         const result = await api.detail({ ...owner, billId: row.billId });
-        if (accountId === currentAccount.current) {
+        if (
+          accountId === currentAccount.current &&
+          operation === detailSequence.current
+        ) {
           setDetail(result);
           setDetailVisible(true);
           setDetailDismissed(false);
         }
-      } catch (e) {
-        setError(errorText(e));
+      } catch (error) {
+        if (operation === detailSequence.current) operationError(error);
+      } finally {
+        if (operation === detailSequence.current) setDetailLoading(false);
       }
     }
   }
@@ -482,11 +828,19 @@ export function App({ api }: { api: OgkApi }) {
     ]?.focus();
   }
   async function openAgency(billId: string) {
+    const operation = ++detailSequence.current;
+    setDetailLoading(true);
     try {
       const result = await api.detail({ ...owner, billId });
-      if (accountId === currentAccount.current) setAgencyDetail(result);
-    } catch (e) {
-      setError(errorText(e));
+      if (
+        accountId === currentAccount.current &&
+        operation === detailSequence.current
+      )
+        setAgencyDetail(result);
+    } catch (error) {
+      if (operation === detailSequence.current) operationError(error);
+    } finally {
+      if (operation === detailSequence.current) setDetailLoading(false);
     }
   }
   async function prepare(scope: Scope) {
@@ -496,13 +850,18 @@ export function App({ api }: { api: OgkApi }) {
     setAgencyDetail(null);
     setError("");
     try {
+      let folderRef = "preview";
+      if (live && integrations) {
+        const info = await integrations.settings({ accountId });
+        const folder =
+          info.account?.folder ??
+          (await integrations.pickFolder({ accountId }));
+        if (!folder) return;
+        folderRef = folder.folderRef;
+        setPreparing(true);
+      }
       const event = await finish(
-        api.plan({
-          ...owner,
-          folderRef: "preview",
-          scope,
-          idempotencyKey: requestKey(),
-        }),
+        api.plan({ ...owner, folderRef, scope, idempotencyKey: requestKey() }),
       );
       if (event.status !== "succeeded" || event.result.kind !== "download_plan")
         throw { code: "LOCAL_DATA_ERROR" };
@@ -510,10 +869,15 @@ export function App({ api }: { api: OgkApi }) {
         accountId,
         planId: event.result.planId,
       });
-      if (accountId === currentAccount.current) setPlan(response);
-    } catch (e) {
-      setError(errorText(e));
+      if (
+        accountId === currentAccount.current &&
+        snapshot === currentSnapshot.current
+      )
+        setPlan(response);
+    } catch (error) {
+      operationError(error);
     } finally {
+      setPreparing(false);
       setBusy(false);
     }
   }
@@ -528,9 +892,7 @@ export function App({ api }: { api: OgkApi }) {
         planId: plan.id,
         idempotencyKey: startedPlan.current.key,
       });
-      setPlan(null);
-      setSelectedJob(jobId);
-      go({ kind: "jobs" });
+      await showStarted(jobId);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -581,30 +943,40 @@ export function App({ api }: { api: OgkApi }) {
             <span className="sr">조직</span>
             <select
               aria-label="조직"
-              value={accountId}
-              disabled={busy || !accounts.length}
-              onChange={(e) => {
-                currentAccount.current = e.target.value;
-                setAccountId(e.target.value);
-                setJobs([]);
-                setSearch("");
-                setStatus("all");
-                setPlan(null);
-                setAgencyDetail(null);
-                go({ kind: "bills" });
-              }}
+              value={live ? accountId : accountId || "fixture"}
+              disabled={
+                busy || hasRunning || (!integrations && !accounts.length)
+              }
+              onChange={(event) => void changeOrganization(event.target.value)}
             >
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
+              {live && <option value="">조직 선택</option>}
+              {!live &&
+                accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              {integrations &&
+                realAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              {live && <option value="fixture">예시로 돌아가기</option>}
             </select>
             <small>
-              <i className="dot" /> 예시 데이터
+              <i className="dot" /> {live ? "실제 데이터" : "예시 데이터"}
             </small>
           </span>
         </label>
+        {integrations && !live && !compact && (
+          <button
+            className="btn connect-shortcut"
+            onClick={() => showSettings("portal")}
+          >
+            내 계정 연결
+          </button>
+        )}
         <nav aria-label="업무">
           <button
             aria-label="청구 내역"
@@ -627,6 +999,16 @@ export function App({ api }: { api: OgkApi }) {
             <Icon name="jobs" />
             <span>작업 기록</span>
           </button>
+          {integrations && (
+            <button
+              aria-label="계정 및 연동"
+              title="계정 및 연동"
+              onClick={() => showSettings("portal")}
+            >
+              <Icon name="settings" />
+              <span>계정 및 연동</span>
+            </button>
+          )}
         </nav>
         <div className="side-foot">
           <button
@@ -638,7 +1020,13 @@ export function App({ api }: { api: OgkApi }) {
             <span>키보드 단축키</span>
             <kbd>?</kbd>
           </button>
-          <small>미리보기</small>
+          <small>
+            {live
+              ? "실제 데이터"
+              : integrations
+                ? "예시 데이터"
+                : "설치 앱에서 연결할 수 있습니다"}
+          </small>
         </div>
       </aside>
       <main>
@@ -653,14 +1041,14 @@ export function App({ api }: { api: OgkApi }) {
               <span className="total">{list.rowCount}</span>
             )}
           </h1>
-          <div className="actions">
+          <div className="actions wrap">
             {hasRunning && route.kind !== "jobs" && (
               <button
                 className="btn running"
                 onClick={() => go({ kind: "jobs" })}
               >
                 <Icon name="jobs" />
-                저장 중
+                작업 중
               </button>
             )}
             {route.kind === "group" && (
@@ -674,14 +1062,31 @@ export function App({ api }: { api: OgkApi }) {
                 <button
                   className="icon"
                   aria-label="새로고침"
-                  disabled={loading || busy}
-                  onClick={() => setRefresh((n) => n + 1)}
+                  disabled={
+                    loading ||
+                    busy ||
+                    (live && (!portalReady || !confirmedRange))
+                  }
+                  onClick={() =>
+                    live && confirmedRange
+                      ? lookup(confirmedRange)
+                      : setRefresh((n) => n + 1)
+                  }
                 >
                   <Icon name="refresh" />
                 </button>
+                {live && integrations && (
+                  <button
+                    className="btn"
+                    disabled={busy || hasRunning || !accountId}
+                    onClick={() => setDbSync(true)}
+                  >
+                    DB 동기화
+                  </button>
+                )}
                 <button
                   className="btn primary"
-                  disabled={loading || busy || !list?.rowCount}
+                  disabled={loading || busy || hasRunning || !list?.rowCount}
                   onClick={() => {
                     setDraftScope(selectedCount ? "selection" : "period");
                     setScopeModal(true);
@@ -708,6 +1113,45 @@ export function App({ api }: { api: OgkApi }) {
         )}
         {route.kind === "bills" && (
           <>
+            {live && (
+              <div className="live-context between wrap" aria-live="polite">
+                <span>
+                  <strong>
+                    실제 데이터{account ? " · " + account.name : ""}
+                  </strong>
+                  {confirmedRange && (
+                    <small>
+                      {" "}
+                      · 완료된 조회 {confirmedRange.from} ~ {confirmedRange.to}
+                    </small>
+                  )}
+                  {loading && <small> · 조회 중</small>}
+                </span>
+                {queryJob && (
+                  <button className="btn" onClick={() => void cancelQuery()}>
+                    조회 중지
+                  </button>
+                )}
+                {!portalReady && !loading && (
+                  <div className="actions wrap">
+                    <button
+                      className="btn"
+                      onClick={() => showSettings("portal")}
+                    >
+                      {accountId ? "포털 로그인" : "계정 연결"}
+                    </button>
+                    {!accountId && (
+                      <button
+                        className="btn"
+                        onClick={() => void changeOrganization("fixture")}
+                      >
+                        예시 보기
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="filters">
               <div className="period row">
                 <input
@@ -738,6 +1182,17 @@ export function App({ api }: { api: OgkApi }) {
                       }));
                   }}
                 />
+                {live && (
+                  <button
+                    className="btn primary"
+                    disabled={
+                      loading || busy || !portalReady || range.from > range.to
+                    }
+                    onClick={() => lookup(range)}
+                  >
+                    조회
+                  </button>
+                )}
               </div>
               <select
                 aria-label="처리 상태"
@@ -810,14 +1265,24 @@ export function App({ api }: { api: OgkApi }) {
                   <span>처리 상태</span>
                 </div>
                 <div className="bill-list scroller" ref={listScroll}>
-                  {loading ? (
+                  {loading && !list ? (
                     <p className="empty" role="status">
                       청구 내역을 조회하는 중…
                     </p>
                   ) : !list?.rows.length ? (
                     <div className="empty">
-                      <strong>조건에 맞는 청구가 없습니다</strong>
-                      <p>조회 기간이나 검색어를 바꿔 보세요.</p>
+                      <strong>
+                        {live && !snapshot
+                          ? "아직 조회한 청구가 없습니다"
+                          : "조건에 맞는 청구가 없습니다"}
+                      </strong>
+                      <p>
+                        {live && !snapshot
+                          ? portalReady
+                            ? "기간을 선택하고 조회를 눌러 주세요."
+                            : "조직 계정으로 로그인해 주세요."
+                          : "조회 기간이나 검색어를 바꿔 보세요."}
+                      </p>
                     </div>
                   ) : (
                     list.rows.map((row) => (
@@ -933,6 +1398,29 @@ export function App({ api }: { api: OgkApi }) {
                   </div>
                 </div>
               </section>
+              {live &&
+                !detail &&
+                firstRow?.kind === "single" &&
+                !detailDismissed && (
+                  <article
+                    className="detail scroller"
+                    aria-label="첫 청구 요약"
+                  >
+                    <Status bill={firstRow} />
+                    <h2>{firstRow.title}</h2>
+                    <p>
+                      {firstRow.agency} · 접수 {firstRow.registrationNumber}
+                    </p>
+                    <p className="muted">{date(firstRow.receivedDate)}</p>
+                    <button
+                      className="btn"
+                      disabled={detailLoading}
+                      onClick={() => void openRow(firstRow)}
+                    >
+                      청구 상세 열기
+                    </button>
+                  </article>
+                )}
               {detail && (
                 <BillDetail
                   bill={detail}
@@ -967,7 +1455,7 @@ export function App({ api }: { api: OgkApi }) {
                       <p>{group.commonBody}</p>
                     </details>
                   )}
-                  <NoticeSummary group={group} />
+                  <NoticeSummary group={group} live={live} />
                 </div>
                 <div className="between comparison-head wrap">
                   <h3>청구별 결과</h3>
@@ -991,7 +1479,9 @@ export function App({ api }: { api: OgkApi }) {
                     </select>
                     <button
                       className="btn"
-                      disabled={busy || !group.attachmentCount}
+                      disabled={
+                        busy || hasRunning || (!live && !group.attachmentCount)
+                      }
                       onClick={() =>
                         void prepare({ kind: "group", rowId: group.rowId })
                       }
@@ -1038,7 +1528,8 @@ export function App({ api }: { api: OgkApi }) {
                           </td>
                           <td className="notice-col">{date(b.noticeDate)}</td>
                           <td>
-                            {b.attachments.state === "available" ? (
+                            {b.attachments.state === "available" ||
+                            b.attachments.state === "unqueried" ? (
                               <button
                                 className="link"
                                 aria-label={
@@ -1089,7 +1580,7 @@ export function App({ api }: { api: OgkApi }) {
           ))}
         {route.kind === "jobs" && (
           <div className="panel jobs-panel">
-            <section className="list scroller" aria-label="저장 작업">
+            <section className="list scroller" aria-label="작업 기록">
               {jobs.length ? (
                 jobs.map((item) => (
                   <button
@@ -1108,7 +1599,15 @@ export function App({ api }: { api: OgkApi }) {
                         {new Date(item.createdAt).toLocaleString("ko-KR")}
                       </small>
                       <small>
-                        저장 {item.saved}개 · 건너뜀 {item.skipped}개
+                        {item.result?.kind === "db_sync"
+                          ? "확정 " + item.result.confirmed + "건"
+                          : item.result?.kind === "git_publish"
+                            ? item.result.branch
+                            : "저장 " +
+                              item.saved +
+                              "개 · 건너뜀 " +
+                              item.skipped +
+                              "개"}
                       </small>
                     </span>
                     <Badge
@@ -1119,7 +1618,7 @@ export function App({ api }: { api: OgkApi }) {
                   </button>
                 ))
               ) : (
-                <p className="empty">저장 작업이 없습니다.</p>
+                <p className="empty">작업 기록이 없습니다.</p>
               )}
             </section>
             {job && (
@@ -1132,19 +1631,54 @@ export function App({ api }: { api: OgkApi }) {
                   <Icon name="folder" />
                   {job.folder}
                 </p>
-                <div className="note">
-                  <strong>
-                    저장 {job.saved} / {job.files.length}개
-                  </strong>
-                  <progress
-                    aria-label="저장 진행"
-                    max={job.files.length}
-                    value={job.saved}
-                  />
-                  <small>건너뜀 {job.skipped}개</small>
-                </div>
-                <div className="actions">
-                  {job.status === "running" ? (
+                {downloadJob && (
+                  <div className="note">
+                    <strong>
+                      저장 {job.saved} / {job.files.length}개
+                    </strong>
+                    <progress
+                      aria-label="저장 진행"
+                      max={job.files.length || 1}
+                      value={job.saved}
+                    />
+                    <small>
+                      건너뜀 {job.skipped}개
+                      {live ? " · 실패 " + (job.failed ?? 0) + "개" : ""}
+                    </small>
+                  </div>
+                )}
+                {job.result?.kind === "db_sync" && (
+                  <div className="note">
+                    <strong>
+                      반영 확인 {job.result.confirmed} / {job.result.total}건
+                    </strong>
+                    <progress
+                      aria-label="DB 동기화 진행"
+                      max={job.result.total || 1}
+                      value={job.result.confirmed}
+                    />
+                  </div>
+                )}
+                {job.result?.kind === "git_publish" && (
+                  <div className="note stack">
+                    <strong>
+                      {job.result.branch} ·{" "}
+                      {job.result.remoteConfirmed
+                        ? "원격 반영 확인"
+                        : "원격 반영 미확인"}
+                    </strong>
+                    {job.result.commitOid && (
+                      <code className="selectable">{job.result.commitOid}</code>
+                    )}
+                  </div>
+                )}
+                {job.error && (
+                  <p className="alert" role="status">
+                    {errorText(job.error)}
+                  </p>
+                )}
+                <div className="actions wrap">
+                  {job.status === "running" && (
                     <button
                       className="btn"
                       disabled={busy}
@@ -1152,32 +1686,157 @@ export function App({ api }: { api: OgkApi }) {
                     >
                       작업 중지
                     </button>
-                  ) : (
-                    (job.status === "cancelled" ||
-                      job.status === "interrupted") && (
+                  )}
+                  {downloadJob &&
+                    ["cancelled", "interrupted", "partial", "failed"].includes(
+                      job.status,
+                    ) && (
                       <button
                         className="btn primary"
-                        disabled={busy}
+                        disabled={busy || hasRunning}
                         onClick={() => void jobAction(job, true)}
                       >
                         남은 파일 다시 받기
                       </button>
-                    )
-                  )}
+                    )}
+                  {live &&
+                    downloadJob &&
+                    !!jobFiles?.length &&
+                    job.status !== "running" && (
+                      <button
+                        className="btn"
+                        disabled={busy || hasRunning}
+                        onClick={() => setGitPublish(job)}
+                      >
+                        Git 게시
+                      </button>
+                    )}
+                  {live &&
+                    job.result?.kind === "db_sync" &&
+                    ["cancelled", "partial", "failed", "needsReview"].includes(
+                      job.status,
+                    ) && (
+                      <button
+                        className="btn"
+                        disabled={busy || hasRunning}
+                        onClick={() => setDbSync(job)}
+                      >
+                        미확정 반영 다시 검토
+                      </button>
+                    )}
+                  {live &&
+                    job.result?.kind === "git_publish" &&
+                    job.result.commitOid &&
+                    ["cancelled", "failed", "needsReview"].includes(
+                      job.status,
+                    ) && (
+                      <>
+                        <button
+                          className="btn"
+                          disabled={busy || hasRunning}
+                          onClick={() => void resumeGit(job, false)}
+                        >
+                          원격 다시 확인
+                        </button>
+                        <button
+                          className="btn"
+                          disabled={busy || hasRunning}
+                          onClick={() => void resumeGit(job, true)}
+                        >
+                          같은 커밋 다시 게시
+                        </button>
+                      </>
+                    )}
                 </div>
-                {job.saved > 0 && (
-                  <FileList files={job.files.slice(0, job.saved)} />
+                {job.saved > 0 && downloadJob && (
+                  <FileList
+                    files={
+                      live ? (jobFiles ?? []) : job.files.slice(0, job.saved)
+                    }
+                  />
+                )}
+                {!!jobFailed.length && (
+                  <details>
+                    <summary>실패한 파일 {jobFailed.length}개</summary>
+                    <ul className="exclusions">
+                      {jobFailed.map((item) => (
+                        <li key={item.name}>
+                          {item.name} <span>{errorText(item)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 )}
               </article>
             )}
           </div>
         )}
-        {group && route.kind === "group" && busy && (
-          <span className="sr" role="status">
-            저장할 첨부를 확인하는 중
-          </span>
+        {detailLoading && (
+          <p className="live-context" role="status">
+            포털에서 청구 상세를 확인하는 중…
+          </p>
         )}
       </main>
+      {integrations && settings && (
+        <SettingsPanel
+          api={integrations}
+          accountId={accountId}
+          mode={mode}
+          section={settings}
+          close={closeSettings}
+          changed={integrationChanged}
+        />
+      )}
+      {integrations && live && dbSync && (
+        <DbSync
+          api={integrations}
+          owner={owner}
+          organization={account?.name ?? ""}
+          job={dbSync === true ? undefined : dbSync}
+          close={() => setDbSync(null)}
+          started={(id) => void showStarted(id)}
+          settings={() => {
+            const review = dbSync;
+            setDbSync(null);
+            showSettings("db", () => setDbSync(review));
+          }}
+        />
+      )}
+      {integrations && live && gitPublish && (
+        <GitPublish
+          api={integrations}
+          job={gitPublish}
+          close={() => setGitPublish(null)}
+          started={(id) => void showStarted(id)}
+          settings={() => {
+            const review = gitPublish;
+            setGitPublish(null);
+            showSettings("git", () => setGitPublish(review));
+          }}
+        />
+      )}
+      {integrations && preparing && (
+        <Modal
+          title="저장할 첨부 확인"
+          close={() => {
+            void integrations.cancelReview({ accountId }).catch(operationError);
+          }}
+        >
+          <div className="stack">
+            <p role="status">원본 청구의 첨부와 저장 경로를 확인하는 중…</p>
+            <button
+              className="btn"
+              onClick={() =>
+                void integrations
+                  .cancelReview({ accountId })
+                  .catch(operationError)
+              }
+            >
+              검토 중지
+            </button>
+          </div>
+        </Modal>
+      )}
       {scopeModal && (
         <Modal title="첨부 파일 저장" close={() => setScopeModal(false)}>
           <div className="stack">
@@ -1244,6 +1903,8 @@ export function App({ api }: { api: OgkApi }) {
         >
           <PlanReview
             plan={plan}
+            organization={live ? account?.name : undefined}
+            live={live}
             busy={busy}
             close={() => {
               if (!busy) setPlan(null);

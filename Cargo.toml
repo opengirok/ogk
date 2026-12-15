@@ -21,7 +21,7 @@ name = "ogk_core"
 [features]
 default = ["cli"]
 cli = ["dep:async-trait", "dep:base64", "dep:bcrypt", "dep:bytes", "dep:clap", "dep:console", "dep:csv", "dep:dirs", "dep:dotenv", "dep:futures", "dep:git2", "dep:indicatif", "dep:regex", "dep:reqwest", "dep:rust-crypto", "dep:tokio", "dep:toml"]
-desktop = ["dep:rusqlite", "dep:unicode-normalization"]
+desktop = ["dep:httpdate", "dep:regex", "dep:reqwest", "dep:rusqlite", "dep:tokio", "dep:unicode-normalization", "dep:uuid"]
 
 [dependencies]
 async-trait = { version = "0.1.52", optional = true }
@@ -29,6 +29,8 @@ base64 = { version = "0.22.1", optional = true }
 bcrypt = { version = "0.15.1", optional = true }
 bytes = { version = "1.0.1", optional = true }
 chrono = "0.4"
+httpdate = { version = "1", optional = true }
+uuid = { version = "1", features = ["v4", "serde"], optional = true }
 clap = { version = "4.5.4", features = ["derive"], optional = true }
 csv = { version = "1.1.6", optional = true }
 dirs = { version = "5.0.1", optional = true }
@@ -40,6 +42,7 @@ reqwest = { version = "0.12.4", optional = true, features = [
     "cookies",
     "gzip",
     "json",
+    "stream",
 ] }
 rust-crypto = { version = "0.2.36", optional = true }
 serde = { version = "1.0.114", features = ['derive'] }
